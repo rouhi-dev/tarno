@@ -10,6 +10,7 @@ import { AUDIENCES, BRAND, DIFFERENTIATORS } from '../lib/content/brand';
 import { SURPLUS_CAUSES } from '../lib/content/problem';
 import { useStore } from '../lib/store/StoreProvider';
 import { Badge, Button, Stat } from '../components/ui/primitives';
+import { CAPABILITIES } from '../lib/content/capabilities';
 import { Reveal, RevealGroup, RevealItem, CountUp } from '../components/ui/motion';
 import { Logo } from '../components/brand/Logo';
 import { faNum } from '../lib/format';
@@ -213,6 +214,64 @@ export const Landing = () => {
         </div>
       </section>
 
+
+      {/* ---------------------------- قابلیت‌های محصول ---------------------------- */}
+      <section className="border-b border-line py-14">
+        <div className="mx-auto max-w-[1180px] px-4">
+          <Reveal>
+            <span className="label-eyebrow">با تارنو چه می‌توانید کرد</span>
+            <h2 className="mt-2 max-w-[30ch] font-display text-[30px] font-bold leading-tight text-ink sm:text-[36px]">
+              از ثبت موجودی تا تحویل، در یک چرخه پیوسته
+            </h2>
+            <p className="mt-3 max-w-reading text-[13.5px] leading-8 text-muted">
+              هر قابلیت، یک کار مشخص کسب‌وکار را انجام می‌دهد؛ ورودی را اعتبارسنجی می‌کند، قاعده
+              تجاری را اعمال می‌نماید و وضعیت را به شکل قابل پیگیری تغییر می‌دهد.
+            </p>
+          </Reveal>
+
+          <RevealGroup className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {CAPABILITIES.map((c) => (
+              <RevealItem key={c.title} className="h-full">
+                <article className="flex h-full flex-col gap-2.5 rounded-card border border-line bg-surface p-5">
+                  <div className="flex items-center gap-2">
+                    <Badge tone={c.side === 'seller' ? 'clay' : c.side === 'buyer' ? 'pine' : 'outline'}>
+                      {c.side === 'seller' ? 'فروشنده' : c.side === 'buyer' ? 'خریدار' : 'هر دو سمت'}
+                    </Badge>
+                  </div>
+                  <h3 className="text-[15px] font-bold leading-7 text-ink">{c.title}</h3>
+                  <p className="text-[12.5px] leading-7 text-body">{c.body}</p>
+                </article>
+              </RevealItem>
+            ))}
+          </RevealGroup>
+
+          <Reveal>
+            <div className="mt-8 flex flex-wrap items-center gap-2 rounded-card border border-line bg-raised p-4 text-[12.5px] text-body">
+              <span className="font-medium text-ink">چرخه معامله:</span>
+              {[
+                'ثبت شناسنامه فنی',
+                'داوری و انتشار',
+                'جست‌وجوی تخصصی',
+                'درخواست و توافق قیمت',
+                'رزرو موجودی',
+                'تسویه و پیش‌فاکتور',
+                'ارسال و تحویل',
+                'امتیاز معامله',
+              ].map((step, i, all) => (
+                <span key={step} className="flex items-center gap-2">
+                  <span className="rounded-md border border-line bg-surface px-2.5 py-1">{step}</span>
+                  {i < all.length - 1 && (
+                    <span aria-hidden className="text-muted">
+                      ←
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
       {/* ---------------------------- مخاطب هدف ---------------------------- */}
       <section className="border-b border-line py-14">
         <div className="mx-auto max-w-[1180px] px-4">
@@ -274,7 +333,8 @@ export const Landing = () => {
                 <p className="max-w-[62ch] text-[13px] leading-7 text-white/80">
                   با حساب‌های دمو وارد شوید: فروشنده آگهی ثبت می‌کند، خریدار درخواست می‌دهد،
                   فروشنده قیمت نهایی را پیشنهاد می‌کند و پس از تأیید، موجودی رزرو و با پرداخت
-                  شبیه‌سازی‌شده قطعی می‌شود — همه با اعتبارسنجی واقعی و داده پایدار.
+                  شبیه‌سازی‌شده قطعی می‌شود؛ سپس ارسال ثبت، تحویل تأیید و پیش‌فاکتور صادر
+                  می‌گردد — همه با اعتبارسنجی واقعی و داده پایدار.
                 </p>
               </div>
               <div className="flex shrink-0 flex-col gap-2">
