@@ -309,4 +309,5 @@ git push origin --tags
 | `docs/TEST_RESULTS.md` | موارد آزمون و نتیجه واقعی اجرای آن‌ها |
 | صفحه «گزارش محصول» سامانه | شناسنامه زنده سناریوها، مدل داده و چک‌لیست انطباق چهار فاز |
 | `.github/workflows/` | خطوط لوله CI و استقرار خودکار روی GitHub Pages |
+| `scripts/make-docs-pdf.mjs` | تولید نسخه PDF اسناد با `npm run docs:pdf` |
 | `docs/DEPLOYMENT.md` | راهنمای تفصیلی استقرار |

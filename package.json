@@ -1,9 +1,9 @@
 {
   "name": "tarno",
   "private": true,
-  "version": "1.0.0-phase1",
+  "version": "2.0.0",
   "type": "module",
-  "description": "تارنو — بازارگاه تخصصی مدیریت و فروش موجودی مازاد پارچه (فاز ۱)",
+  "description": "تارنو — بازارگاه تخصصی مدیریت و فروش موجودی مازاد پارچه",
   "author": "فاطمه صمدی (40134613) — دانشگاه یزد",
   "scripts": {
     "dev": "vite",
@@ -14,7 +14,8 @@
     "test:render": "esbuild tests/render.smoke.tsx --bundle --platform=node --format=esm --jsx=automatic --outfile=.test-build/render.smoke.mjs --log-level=warning --loader:.webp=file --external:react --external:react-dom --external:react-dom/server --external:react-router-dom --external:framer-motion && node .test-build/render.smoke.mjs",
     "test": "npm run test:domain && npm run test:render && npm run test:ui",
     "build:artifact": "npm run build && node scripts/make-artifact.mjs",
-    "test:ui": "esbuild tests/ui.integration.tsx --bundle --platform=node --format=esm --jsx=automatic --outfile=.test-build/ui.integration.mjs --log-level=warning --loader:.webp=file --external:react --external:react-dom --external:react-dom/client --external:react-dom/test-utils --external:react-router-dom --external:framer-motion --external:jsdom && node .test-build/ui.integration.mjs"
+    "test:ui": "esbuild tests/ui.integration.tsx --bundle --platform=node --format=esm --jsx=automatic --outfile=.test-build/ui.integration.mjs --log-level=warning --loader:.webp=file --external:react --external:react-dom --external:react-dom/client --external:react-dom/test-utils --external:react-router-dom --external:framer-motion --external:jsdom && node .test-build/ui.integration.mjs",
+    "docs:pdf": "node scripts/make-docs-pdf.mjs"
   },
   "dependencies": {
     "framer-motion": "^11.11.17",
