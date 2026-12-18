@@ -10,4 +10,9 @@ export default defineConfig({
     outDir: 'dist',
     assetsInlineLimit: 0,
   },
+  optimizeDeps: {
+    // پوشه artifact خروجی ساخت است؛ اگر در پویش وابستگی‌ها دیده شود، Vite تلاش
+    // می‌کند ایمپورت‌های درون باندل ساخته‌شده را حل کند و خطای بی‌ربط می‌دهد.
+    entries: ['index.html', 'src/**/*.{ts,tsx}'],
+  },
 });

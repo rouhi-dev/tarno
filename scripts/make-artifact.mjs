@@ -6,7 +6,7 @@
  * تولید می‌شود. دارایی‌ها بدون تغییر از dist/assets خوانده می‌شوند.
  */
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DIST = 'dist';
@@ -19,6 +19,8 @@ const js = [...html.matchAll(/src="\.\/(assets\/[^"]+\.js)"/g)].map((m) => m[1])
 
 if (js.length === 0) throw new Error('هیچ فایل اسکریپتی در خروجی ساخت پیدا نشد.');
 
+// پوشه دارایی‌ها هر بار از نو ساخته می‌شود تا بسته‌های ساخت‌های پیشین باقی نمانند.
+rmSync(join(OUT, 'assets'), { recursive: true, force: true });
 mkdirSync(join(OUT, 'assets'), { recursive: true });
 for (const f of readdirSync(join(DIST, 'assets'))) {
   copyFileSync(join(DIST, 'assets', f), join(OUT, 'assets', f));
