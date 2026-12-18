@@ -10,14 +10,14 @@ import { faNum } from '../../lib/format';
 const STRENGTH_LABEL = { high: 'نقش پررنگ', medium: 'نقش متوسط', low: 'نقش محدود' } as const;
 const STRENGTH_DOTS = { high: 3, medium: 2, low: 1 } as const;
 
-export const ConceptsSection = () => {
+export const ConceptsSection = ({ index }: { index: number }) => {
   const [activeId, setActiveId] = useState<string>('richness');
   const active = EC_FEATURES.find((f) => f.id === activeId) ?? EC_FEATURES[0];
 
   return (
     <SectionShell
       id="concepts"
-      index={8}
+      index={index}
       tone="raised"
       eyebrow="کاربرد منابع درس — فصل ۱ کتاب مرجع"
       title="مفاهیم فصل یک، روی بدن همین محصول"

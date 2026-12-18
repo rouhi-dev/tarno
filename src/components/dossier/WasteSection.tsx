@@ -25,7 +25,7 @@ const SIDE_TABS = [
   { key: 'seller', label: 'پارامترهای فروشنده' },
 ] as const;
 
-export const WasteSection = () => {
+export const WasteSection = ({ index }: { index: number }) => {
   const [inputs, setInputs] = useState<WasteInputs>(DEFAULT_WASTE_INPUTS);
   const [mode, setMode] = useState<'hours' | 'money'>('hours');
   const [tab, setTab] = useState<(typeof SIDE_TABS)[number]['key']>('buyer');
@@ -43,7 +43,7 @@ export const WasteSection = () => {
   return (
     <SectionShell
       id="waste"
-      index={3}
+      index={index}
       tone="raised"
       eyebrow="مورد مزیت‌بخش — مدل اتلاف"
       title="زمان و پولی که در مسیر سنتی خرج می‌شود، کجا می‌رود؟"

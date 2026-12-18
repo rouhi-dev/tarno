@@ -3,7 +3,7 @@
  * ده لوح پیوسته با ریل ناوبری چسبان و نوار پیشرفت مطالعه.
  */
 
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, useScroll, useSpring } from 'framer-motion';
 import { BRAND, DIFFERENTIATORS } from '../lib/content/brand';
@@ -20,6 +20,9 @@ import { ClassificationSection } from '../components/dossier/ClassificationSecti
 import { ConceptsSection } from '../components/dossier/ConceptsSection';
 import { CompetitorsSection } from '../components/dossier/CompetitorsSection';
 import { RevenueSection } from '../components/dossier/RevenueSection';
+import { ValueSection } from '../components/dossier/ValueSection';
+import { IntermediationSection } from '../components/dossier/IntermediationSection';
+import { BmcSection } from '../components/dossier/BmcSection';
 import { SectionShell } from '../components/layout/SectionShell';
 import { Badge, Note, cx } from '../components/ui/primitives';
 import { Reveal } from '../components/ui/motion';
@@ -27,18 +30,37 @@ import { faNum } from '../lib/format';
 
 const DOSSIER_PATH = '/dossier';
 
-const SECTIONS = [
-  { id: 'overview', label: 'خلاصه و روش‌شناسی', badge: 'پایه' },
-  { id: 'problem', label: 'صورت‌بندی مسئله', badge: 'پایه' },
-  { id: 'waste', label: 'مدل اتلاف زمان و هزینه', badge: 'مزیت‌بخش' },
-  { id: 'journey', label: 'نقشه سفر مشتری (As-Is)', badge: 'مزیت‌بخش' },
-  { id: 'validation', label: 'اعتبارسنجی میدانی', badge: 'مزیت‌بخش' },
-  { id: 'mature-idea', label: 'هشت پرسش ایده بالغ', badge: 'پایه' },
-  { id: 'classification', label: 'طبقه‌بندی و مرزبندی', badge: 'پایه' },
-  { id: 'concepts', label: 'مفاهیم فصل ۱ کتاب', badge: 'پایه' },
-  { id: 'competitors', label: 'رقبا و جایگزین‌ها', badge: 'تکمیلی' },
-  { id: 'revenue', label: 'فرضیه درآمد و نقشه راه', badge: 'تکمیلی' },
-] as const;
+type Chapter = 'market' | 'model';
+
+const CHAPTER_LABEL: Record<Chapter, string> = {
+  market: 'مسئله و بازار',
+  model: 'ارزش و مدل کسب‌وکار',
+};
+
+interface SectionDef {
+  id: string;
+  label: string;
+  chapter: Chapter;
+  /** لوح‌های «مزیت‌بخش» صورت پروژه با نشان متمایز در ریل دیده می‌شوند. */
+  extra?: boolean;
+  render: (index: number) => ReactNode;
+}
+
+const SECTIONS: SectionDef[] = [
+  { id: 'overview', label: 'خلاصه و روش‌شناسی', chapter: 'market', render: () => <OverviewSection /> },
+  { id: 'problem', label: 'صورت‌بندی مسئله', chapter: 'market', render: (i) => <ProblemSection index={i} /> },
+  { id: 'waste', label: 'مدل اتلاف زمان و هزینه', chapter: 'market', extra: true, render: (i) => <WasteSection index={i} /> },
+  { id: 'journey', label: 'نقشه سفر مشتری (As-Is)', chapter: 'market', extra: true, render: (i) => <JourneySection index={i} /> },
+  { id: 'validation', label: 'اعتبارسنجی میدانی', chapter: 'market', extra: true, render: (i) => <ValidationSection index={i} /> },
+  { id: 'mature-idea', label: 'هشت پرسش ایده بالغ', chapter: 'market', render: (i) => <MatureIdeaSection index={i} /> },
+  { id: 'classification', label: 'طبقه‌بندی و مرزبندی', chapter: 'market', render: (i) => <ClassificationSection index={i} /> },
+  { id: 'concepts', label: 'مفاهیم پایه تجارت الکترونیک', chapter: 'market', render: (i) => <ConceptsSection index={i} /> },
+  { id: 'value', label: 'ارزش پیشنهادی و ارزش مبادله‌ای', chapter: 'model', render: (i) => <ValueSection index={i} /> },
+  { id: 'intermediation', label: 'کارکردهای واسطه‌گری', chapter: 'model', render: (i) => <IntermediationSection index={i} /> },
+  { id: 'bmc', label: 'بوم مدل کسب‌وکار', chapter: 'model', render: (i) => <BmcSection index={i} /> },
+  { id: 'revenue', label: 'معماری جریان درآمدی', chapter: 'model', render: (i) => <RevenueSection index={i} /> },
+  { id: 'competitors', label: 'رقبا و جایگزین‌ها', chapter: 'model', render: (i) => <CompetitorsSection index={i} /> },
+];
 
 const useActiveSection = () => {
   const [active, setActive] = useState<string>('overview');
@@ -178,52 +200,54 @@ export const Dossier = () => {
           <p className="label-eyebrow mb-3">فهرست پرونده</p>
           {SECTIONS.map((s, i) => {
             const isActive = active === s.id;
+            const startsChapter = i === 0 || SECTIONS[i - 1].chapter !== s.chapter;
             return (
-              <a
-                key={s.id}
-                href={sectionHref(s.id)}
-                onClick={(event) => jumpToSection(event, s.id)}
-                aria-current={isActive ? 'true' : undefined}
-                className={cx(
-                  'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors',
-                  isActive ? 'bg-pine-100 text-pine-900' : 'text-body hover:bg-raised',
+              <div key={s.id} className="contents">
+                {startsChapter && (
+                  <p className={cx('px-2.5 text-[11px] font-semibold text-muted', i === 0 ? 'mb-1' : 'mb-1 mt-4')}>
+                    {CHAPTER_LABEL[s.chapter]}
+                  </p>
                 )}
-              >
-                <span
+                <a
+                  href={sectionHref(s.id)}
+                  onClick={(event) => jumpToSection(event, s.id)}
+                  aria-current={isActive ? 'true' : undefined}
                   className={cx(
-                    'num flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10.5px] font-bold',
-                    isActive ? 'bg-pine-900 text-white' : 'bg-raised text-muted',
+                    'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors',
+                    isActive ? 'bg-pine-100 text-pine-900' : 'text-body hover:bg-raised',
                   )}
                 >
-                  {faNum(i + 1)}
-                </span>
-                <span className="flex-1 leading-6">{s.label}</span>
-                {s.badge === 'مزیت‌بخش' && (
                   <span
-                    aria-label="مورد مزیت‌بخش"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-clay-600"
-                  />
-                )}
-              </a>
+                    className={cx(
+                      'num flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10.5px] font-bold',
+                      isActive ? 'bg-pine-900 text-white' : 'bg-raised text-muted',
+                    )}
+                  >
+                    {faNum(i + 1)}
+                  </span>
+                  <span className="flex-1 leading-6">{s.label}</span>
+                  {s.extra && (
+                    <span
+                      aria-label="مورد مزیت‌بخش"
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-clay-600"
+                    />
+                  )}
+                </a>
+              </div>
             );
           })}
           <p className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[11px] text-muted">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-clay-600" />
-            موارد تکمیلی و مزیت‌بخش فاز ۱
+            لوح‌های تکمیلی و مزیت‌بخش
           </p>
         </nav>
 
         <div className="min-w-0 flex-1">
-          <OverviewSection />
-          <ProblemSection />
-          <WasteSection />
-          <JourneySection />
-          <ValidationSection />
-          <MatureIdeaSection />
-          <ClassificationSection />
-          <ConceptsSection />
-          <CompetitorsSection />
-          <RevenueSection />
+          {SECTIONS.map((s, i) => (
+            <div key={s.id} className="contents">
+              {s.render(i + 1)}
+            </div>
+          ))}
         </div>
       </div>
     </main>

@@ -33,7 +33,7 @@ const SeverityDots = ({ value }: { value: number }) => (
   </span>
 );
 
-export const JourneySection = () => {
+export const JourneySection = ({ index }: { index: number }) => {
   const [activeId, setActiveId] = useState<string>('j3');
   const active = JOURNEY.find((s) => s.id === activeId) ?? JOURNEY[0];
   const totalActive = JOURNEY.reduce((a, s) => a + s.activeHours, 0);
@@ -42,7 +42,7 @@ export const JourneySection = () => {
   return (
     <SectionShell
       id="journey"
-      index={4}
+      index={index}
       eyebrow="مورد مزیت‌بخش — نقشه سفر مشتری"
       title="سفر کنونی خریدار، بدون تارنو"
       lead="این نقشه «وضع موجود» است و نه وضع مطلوب: مسیری که یک کسب‌وکار امروز برای یافتن و خرید پارچه طی می‌کند. روی هر نقطه از نمودار یا هر مرحله کلیک کنید تا اقدام‌ها، پرسش‌ها، نقاط درد و فرصت بهبود آن مرحله را ببینید."

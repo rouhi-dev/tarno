@@ -29,7 +29,7 @@ export const EvidenceTag = ({ level }: { level: EvidenceLevel }) => (
 
 const SIDE_LABEL = { seller: 'فروشنده', buyer: 'خریدار', both: 'هر دو سمت' } as const;
 
-export const ProblemSection = () => {
+export const ProblemSection = ({ index }: { index: number }) => {
   const [filter, setFilter] = useState<'all' | 'seller' | 'buyer' | 'both'>('all');
   const [openId, setOpenId] = useState<string | null>('f2');
 
@@ -38,7 +38,7 @@ export const ProblemSection = () => {
   return (
     <SectionShell
       id="problem"
-      index={2}
+      index={index}
       eyebrow="الزام پایه ۲ — صورت‌بندی مسئله"
       title="هشت اصطکاک وضع موجود، و اینکه هر یک را از کجا می‌دانیم"
       lead="هر اصطکاک با برچسب سطح اطمینان آمده است: مشاهده میدانی، فرضیه کسب‌وکار، فرض نیازمند اعتبارسنجی، یا استنتاج منطقی. این تفکیک عامدانه است؛ ارائه همه گزاره‌ها با یک لحن قطعی، تحلیل را غیرقابل دفاع می‌کند."

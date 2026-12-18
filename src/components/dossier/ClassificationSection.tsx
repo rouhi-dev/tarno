@@ -27,7 +27,7 @@ const PHASE_TONE = {
   'out-of-scope': 'neutral',
 } as const;
 
-export const ClassificationSection = () => {
+export const ClassificationSection = ({ index }: { index: number }) => {
   const [zoneFilter, setZoneFilter] = useState<ProcessZone | 'all'>('all');
   const steps = PROCESS_BOUNDARY.filter((s) => zoneFilter === 'all' || s.zone === zoneFilter);
   const counts = {
@@ -39,7 +39,7 @@ export const ClassificationSection = () => {
   return (
     <SectionShell
       id="classification"
-      index={7}
+      index={index}
       eyebrow="الزام پایه ۴ — طبقه‌بندی و مرزبندی"
       title="تارنو چه نوع کسب‌وکاری است و مرز دیجیتال آن کجا تمام می‌شود؟"
       lead="بخش دوم این لوح مهم‌تر از بخش اول است: نشان می‌دهد از دوازده گام یک معامله، کدام‌ها واقعاً برخط می‌شوند، کدام‌ها ترکیبی می‌مانند و کدام‌ها ناگزیر فیزیکی‌اند."

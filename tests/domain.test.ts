@@ -11,6 +11,13 @@ import type { DatabaseShape } from '../src/lib/domain/types.ts';
 import * as svc from '../src/lib/domain/services.ts';
 import { checkInvariant, ledgerOf } from '../src/lib/domain/inventory.ts';
 import { filterListings, EMPTY_FILTER, auditInventory } from '../src/lib/domain/queries.ts';
+import {
+  COMMISSION_TIERS,
+  SELLER_CASE_DEFAULTS,
+  commissionFor,
+  computeSellerCase,
+  effectiveRate,
+} from '../src/lib/content/economics.ts';
 
 let passed = 0;
 let failed = 0;
@@ -596,6 +603,69 @@ test('T-25ج', 'داده پایه از ابتدا ناوردا را رعایت �
   assertInvariant(db, 'seed');
   assert.ok(db.listings.length >= 10, 'داده پایه باید حداقل ۱۰ آگهی داشته باشد');
   assert.ok(db.users.length >= 5, 'حساب‌های دمو برای هر سه نقش باید موجود باشد');
+});
+
+/* ------------------- مدل اقتصادی: کارمزد و صرفه فروشنده ------------------- */
+
+test('T-26الف', 'کارمزد پلکانی در پله نخست برابر نرخ همان پله است', () => {
+  assert.equal(commissionFor(20_000_000), Math.round(20_000_000 * 0.05));
+  assert.equal(commissionFor(50_000_000), Math.round(50_000_000 * 0.05));
+});
+
+test('T-26ب', 'کارمزد فقط روی سهم هر پله اعمال می‌شود، نه روی کل مبلغ', () => {
+  // ۵۰ میلیون اول با ۵٪ و ۷۰ میلیون بعدی با ۴٪
+  const expected = 50_000_000 * 0.05 + 70_000_000 * 0.04;
+  assert.equal(commissionFor(120_000_000), Math.round(expected));
+});
+
+test('T-26ج', 'کارمزد در مرز پله‌ها پرش ندارد و یکنواخت صعودی است', () => {
+  const border = COMMISSION_TIERS[0].upTo as number;
+  assert.ok(
+    commissionFor(border + 1) >= commissionFor(border),
+    'کارمزد درست بالای مرز پله نباید کمتر از خود مرز شود',
+  );
+  let previous = 0;
+  for (let v = 1_000_000; v <= 400_000_000; v += 7_000_000) {
+    const current = commissionFor(v);
+    assert.ok(current >= previous, `کارمزد در ${v} کاهش یافت`);
+    previous = current;
+  }
+});
+
+test('T-26د', 'نرخ مؤثر با بزرگ شدن سفارش کاهش می‌یابد و بین نرخ کمینه و بیشینه می‌ماند', () => {
+  const small = effectiveRate(10_000_000);
+  const large = effectiveRate(350_000_000);
+  assert.ok(large < small, 'نرخ مؤثر باید با بزرگ شدن سفارش کاهش یابد');
+  assert.ok(large >= 0.03 && small <= 0.05, 'نرخ مؤثر باید میان نرخ پله آخر و پله اول بماند');
+  assert.equal(commissionFor(0), 0);
+  assert.equal(commissionFor(-5), 0);
+});
+
+test('T-26ه', 'ماشین‌حساب صرفه فروشنده با پیش‌فرض‌ها، تفکیک هزینه‌ها را درست می‌دهد', () => {
+  const r = computeSellerCase(SELLER_CASE_DEFAULTS);
+  assert.equal(r.grossValue, SELLER_CASE_DEFAULTS.quantity * SELLER_CASE_DEFAULTS.unitPrice);
+  assert.equal(r.tarno.commission, commissionFor(r.tarno.revenue));
+  assert.equal(
+    Math.round(r.tarno.net),
+    Math.round(r.tarno.revenue - r.tarno.commission - r.tarno.holdingCost - r.tarno.capitalCost),
+  );
+  assert.equal(Math.round(r.advantage), Math.round(r.tarno.net - r.bulk.net));
+});
+
+test('T-26و', 'اگر تخفیف فروش یک‌جا صفر باشد، مسیر تارنو دیگر برتری ندارد', () => {
+  const r = computeSellerCase({ ...SELLER_CASE_DEFAULTS, bulkDiscount: 0 });
+  assert.ok(r.advantage < 0, 'بدون تخفیف اجباری، فروش یک‌جا باید به‌صرفه‌تر باشد');
+  assert.equal(r.breakEvenRate, 0, 'نرخ سربه‌سر در این حالت باید صفر شود');
+});
+
+test('T-26ز', 'نرخ سربه‌سر، نقطه برابری عایدی دو مسیر را می‌دهد', () => {
+  const r = computeSellerCase(SELLER_CASE_DEFAULTS);
+  const netAtBreakEven =
+    r.tarno.revenue - r.tarno.revenue * r.breakEvenRate - r.tarno.holdingCost - r.tarno.capitalCost;
+  assert.ok(
+    Math.abs(netAtBreakEven - r.bulk.net) < 1,
+    'در نرخ سربه‌سر، عایدی خالص دو مسیر باید برابر شود',
+  );
 });
 
 /* --------------------------------- گزارش --------------------------------- */

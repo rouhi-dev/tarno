@@ -36,7 +36,7 @@ const ROWS = [
   ...COMPETITORS.map((c) => ({ id: c.id, name: c.name })),
 ];
 
-export const CompetitorsSection = () => {
+export const CompetitorsSection = ({ index }: { index: number }) => {
   const [openId, setOpenId] = useState<string | null>('nasajit');
   const unknownCount = Object.values(MATRIX)
     .flatMap((row) => Object.values(row))
@@ -45,7 +45,7 @@ export const CompetitorsSection = () => {
   return (
     <SectionShell
       id="competitors"
-      index={9}
+      index={index}
       eyebrow="تحلیل رقبا و جایگزین‌ها"
       title="رقیب اصلی تارنو یک سایت نیست؛ تلفن و شبکه ارتباطی شخصی است"
       lead="این تحلیل سه دسته را از هم جدا می‌کند: رقیب مستقیم بالقوه، رقیب غیرمستقیم و جایگزین سنتی. قاعده نگارش آن صریح است: هیچ قابلیتی برای رقیب ساخته یا نفی نشده و برای هر مورد، یک «کار راستی‌آزمایی» مشخص تعریف شده است."

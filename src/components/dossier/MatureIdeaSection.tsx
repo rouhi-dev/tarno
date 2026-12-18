@@ -20,13 +20,13 @@ const TONE_BADGE = {
   cautious: 'warn',
 } as const;
 
-export const MatureIdeaSection = () => {
+export const MatureIdeaSection = ({ index }: { index: number }) => {
   const [openId, setOpenId] = useState<string>('q1');
 
   return (
     <SectionShell
       id="mature-idea"
-      index={6}
+      index={index}
       eyebrow="الزام پایه ۳ — ارزیابی ایده بالغ"
       title="هشت پرسش درس، با تفکیک «می‌دانیم» از «فرض کرده‌ایم»"
       lead="برای هر پرسش، پاسخ کوتاه و استدلال آن آمده و سپس سه ستون جدا می‌شود: آنچه می‌دانیم، آنچه فرض کرده‌ایم، و آنچه باید اعتبارسنجی شود. ستون سوم به فرضیه‌های ابزار اعتبارسنجی گره خورده است."

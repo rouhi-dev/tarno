@@ -608,7 +608,13 @@ await test('UI-19', 'کلیک روی هر مورد فهرست پرونده، ب�
   const rail = document.querySelector('nav[aria-label="فهرست لوح‌های پرونده"]');
   assert(!!rail, 'ریل ناوبری پرونده پیدا نشد');
   const items = [...rail!.querySelectorAll('a')];
-  assert(items.length === 10, `ریل باید ۱۰ مورد داشته باشد، ${items.length} مورد پیدا شد`);
+  assert(items.length >= 10, `ریل باید دست‌کم ۱۰ مورد داشته باشد، ${items.length} مورد پیدا شد`);
+
+  // هر مورد ریل باید لوح متناظر خودش را در صفحه داشته باشد
+  for (const item of items) {
+    const id = (item.getAttribute('href') ?? '').split('#').pop() ?? '';
+    assert(document.getElementById(id) !== null, `لوح متناظر مورد ریل «${id}» در صفحه نیست`);
+  }
 
   /*
    * ریشه باگ: پیوندها به شکل href="#waste" بودند. سامانه روی HashRouter کار
@@ -640,7 +646,8 @@ await test('UI-19', 'کلیک روی هر مورد فهرست پرونده، ب�
 
   await expectHashAfterClick(2, 'waste', 'زمان و پولی که در مسیر سنتی خرج می‌شود');
   await expectHashAfterClick(4, 'validation', 'چارچوب و ابزار اعتبارسنجی');
-  await expectHashAfterClick(9, 'revenue', 'فرضیه‌های درآمدی و آنچه عامدانه ساخته نشده است');
+  const revenueIndex = items.findIndex((a) => (a.getAttribute('href') ?? '').endsWith('#revenue'));
+  await expectHashAfterClick(revenueIndex, 'revenue', 'معماری جریان درآمدی');
   await expectHashAfterClick(1, 'problem', 'هشت اصطکاک وضع موجود');
 
   // کلیک دوباره روی همان مورد نباید وضعیت را خراب کند

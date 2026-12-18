@@ -40,7 +40,7 @@ const KIND_LABEL = {
 
 const SIDE_LABEL = { seller: 'فروشنده', buyer: 'خریدار', both: 'هر دو' } as const;
 
-export const ValidationSection = () => {
+export const ValidationSection = ({ index }: { index: number }) => {
   const { db, run, notify } = useStore();
   const [onlyReal, setOnlyReal] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -107,7 +107,7 @@ export const ValidationSection = () => {
   return (
     <SectionShell
       id="validation"
-      index={5}
+      index={index}
       tone="raised"
       eyebrow="مورد مزیت‌بخش — اعتبارسنجی میدانی"
       title="چارچوب و ابزار اعتبارسنجی: فرضیه‌ها پیش از داده اعلام شده‌اند"
