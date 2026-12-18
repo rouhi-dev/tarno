@@ -28,6 +28,9 @@ import { PresenceSection } from '../components/dossier/PresenceSection';
 import { PersonasSection } from '../components/dossier/PersonasSection';
 import { FunnelSection } from '../components/dossier/FunnelSection';
 import { TrustSection } from '../components/dossier/TrustSection';
+import { NarrativeSection } from '../components/dossier/NarrativeSection';
+import { EvolutionSection } from '../components/dossier/EvolutionSection';
+import { OutlookSection } from '../components/dossier/OutlookSection';
 import { SectionShell } from '../components/layout/SectionShell';
 import { Badge, Note, cx } from '../components/ui/primitives';
 import { Reveal } from '../components/ui/motion';
@@ -35,12 +38,13 @@ import { faNum } from '../lib/format';
 
 const DOSSIER_PATH = '/dossier';
 
-type Chapter = 'market' | 'model' | 'reach';
+type Chapter = 'market' | 'model' | 'reach' | 'review';
 
 const CHAPTER_LABEL: Record<Chapter, string> = {
   market: 'مسئله و بازار',
   model: 'ارزش و مدل کسب‌وکار',
   reach: 'بازار، اعتماد و کانال‌ها',
+  review: 'ارزیابی و تحویل',
 };
 
 interface SectionDef {
@@ -71,6 +75,9 @@ const SECTIONS: SectionDef[] = [
   { id: 'personas', label: 'پرسونای مشتری', chapter: 'reach', render: (i) => <PersonasSection index={i} /> },
   { id: 'funnel', label: 'قیف بازاریابی و فروش', chapter: 'reach', extra: true, render: (i) => <FunnelSection index={i} /> },
   { id: 'trust', label: 'اعتماد، امنیت و حریم خصوصی', chapter: 'reach', render: (i) => <TrustSection index={i} /> },
+  { id: 'narrative', label: 'روایت مسیر و بازنگری فرض‌ها', chapter: 'review', render: (i) => <NarrativeSection index={i} /> },
+  { id: 'evolution', label: 'سیر تحول و ماتریس سناریوها', chapter: 'review', render: (i) => <EvolutionSection index={i} /> },
+  { id: 'outlook', label: 'نقشه راه، ریسک و سنجه‌ها', chapter: 'review', extra: true, render: (i) => <OutlookSection index={i} /> },
 ];
 
 const useActiveSection = () => {
