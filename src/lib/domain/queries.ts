@@ -187,3 +187,31 @@ export const auditInventory = (db: DatabaseShape) =>
         l.soldQuantity >= 0,
     };
   });
+
+/* ------------------- اعلام نیاز خرید، پیشنهاد عرضه و امتیاز ------------------- */
+
+export const openSourcingRequests = (db: DatabaseShape) =>
+  db.sourcingRequests
+    .filter((r) => r.status === 'open' && new Date(r.deadline).getTime() >= Date.now())
+    .sort((a, b) => +new Date(a.deadline) - +new Date(b.deadline));
+
+export const sourcingOfBuyer = (db: DatabaseShape, buyerId: ID) =>
+  db.sourcingRequests
+    .filter((r) => r.buyerId === buyerId)
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+
+export const offersForSourcing = (db: DatabaseShape, sourcingRequestId: ID) =>
+  db.supplyOffers
+    .filter((o) => o.sourcingRequestId === sourcingRequestId)
+    .sort((a, b) => a.unitPrice - b.unitPrice);
+
+export const offersOfSeller = (db: DatabaseShape, sellerId: ID) =>
+  db.supplyOffers
+    .filter((o) => o.sellerId === sellerId)
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
+
+export const proformaOfOrder = (db: DatabaseShape, orderId: ID) =>
+  db.proformas.find((p) => p.orderId === orderId) ?? null;
+
+export const ratingsOfOrder = (db: DatabaseShape, orderId: ID) =>
+  db.ratings.filter((r) => r.orderId === orderId);

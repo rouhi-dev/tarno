@@ -16,6 +16,9 @@ import { SellerRequests } from './pages/mvp/SellerRequests';
 import { BuyerRequests } from './pages/mvp/BuyerRequests';
 import { BuyerOrders } from './pages/mvp/BuyerOrders';
 import { AdminPanel } from './pages/mvp/AdminPanel';
+import { SourcingBoard } from './pages/mvp/SourcingBoard';
+import { SellerOrders } from './pages/mvp/SellerOrders';
+import { ProformaPage } from './pages/mvp/ProformaPage';
 
 /** بازگشت به بالای صفحه در تغییر مسیر، با احترام به لنگر (#id) بخش‌های پرونده. */
 const ScrollManager = () => {
@@ -49,8 +52,11 @@ export const App = () => (
           <Route path="seller" element={<SellerDashboard />} />
           <Route path="seller/new" element={<NewListing />} />
           <Route path="seller/requests" element={<SellerRequests />} />
+          <Route path="seller/orders" element={<SellerOrders />} />
           <Route path="buyer/requests" element={<BuyerRequests />} />
           <Route path="buyer/orders" element={<BuyerOrders />} />
+          <Route path="sourcing" element={<SourcingBoard />} />
+          <Route path="order/:id/proforma" element={<ProformaPage />} />
           <Route path="admin" element={<AdminPanel />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

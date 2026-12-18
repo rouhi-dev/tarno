@@ -13,12 +13,21 @@ import type {
   FabricCategory,
   FabricListing,
   ListingImage,
+  SourcingRequest,
   User,
 } from '../domain/types';
 import { fabricSwatch, defectSwatch, type WeavePattern } from './swatch';
 import { HYPOTHESES, SAMPLE_INTERVIEWS } from '../content/validation';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+/** تاریخ آینده — برای مهلت اعلام نیاز */
+const isoFuture = (daysAhead: number, hour = 18): string => {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(hour, 0, 0, 0);
+  return d.toISOString();
+};
 
 const iso = (daysAgo: number, hour = 10): string => {
   const d = new Date();
@@ -540,6 +549,20 @@ const SEED_LISTINGS: SeedListing[] = [
   },
 ];
 
+/** پله‌های تخفیف حجمی داده پایه (SC-08) */
+const VOLUME_TIERS: Record<string, { minQuantity: number; discountPercent: number }[]> = {
+  lst_1: [
+    { minQuantity: 400, discountPercent: 5 },
+    { minQuantity: 900, discountPercent: 9 },
+  ],
+  lst_2: [
+    { minQuantity: 200, discountPercent: 4 },
+    { minQuantity: 500, discountPercent: 8 },
+    { minQuantity: 900, discountPercent: 12 },
+  ],
+  lst_4: [{ minQuantity: 300, discountPercent: 6 }],
+};
+
 const buildListings = (): { listings: FabricListing[]; images: ListingImage[] } => {
   const listings: FabricListing[] = [];
   const images: ListingImage[] = [];
@@ -561,6 +584,12 @@ const buildListings = (): { listings: FabricListing[]; images: ListingImage[] } 
       minOrderQuantity: s.moq,
       pricePerUnit: s.price,
       negotiable: s.negotiable,
+      /*
+       * پله تخفیف حجمی فقط برای آگهی‌هایی که موجودی و حداقل سفارششان فضای
+       * معنادار برای آن دارد؛ بقیه قیمت ثابت می‌مانند تا هر دو حالت در داده
+       * پایه قابل آزمون باشد.
+       */
+      volumeTiers: VOLUME_TIERS[s.id] ?? [],
       qualityGrade: s.grade,
       defects: s.defects,
       province: s.province,
@@ -601,6 +630,48 @@ const buildListings = (): { listings: FabricListing[]; images: ListingImage[] } 
 
   return { listings, images };
 };
+
+/* ---------------------- اعلام نیازهای باز داده پایه ---------------------- */
+
+/**
+ * دو اعلام نیاز باز تا ارزیاب بتواند سناریوی جریان معکوس (SC-10) را بدون ثبت
+ * دستی داده، از سمت فروشنده هم آزمون کند.
+ */
+const SEED_SOURCING: SourcingRequest[] = [
+  {
+    id: 'need_seed_1',
+    code: 'NEED-7701',
+    buyerId: 'usr_buyer_1',
+    categoryId: 'cat_upholstery',
+    title: 'نیاز به پارچه مبلمان تیره برای سفارش ۸۰ دست مبل اداری',
+    quantity: 600,
+    unit: 'meter',
+    maxUnitPrice: 420000,
+    minQualityGrade: 'B',
+    specNotes:
+      'عرض حداقل ۱۴۰ سانتی‌متر، گراماژ بالای ۳۰۰، رنگ تیره (خاکستری، سرمه‌ای یا زغالی). چرخه سایش بالای ۳۰ هزار الزامی است.',
+    deadline: isoFuture(9),
+    status: 'open',
+    createdAt: iso(2, 9),
+    updatedAt: iso(2, 9),
+  },
+  {
+    id: 'need_seed_2',
+    code: 'NEED-7702',
+    buyerId: 'usr_buyer_2',
+    categoryId: 'cat_shirting',
+    title: 'نیاز به پارچه پیراهنی نخی برای سری تولید بهاره',
+    quantity: 1200,
+    unit: 'meter',
+    maxUnitPrice: 185000,
+    minQualityGrade: 'A',
+    specNotes: 'ترجیح با ترکیب نخ بالای ۶۰ درصد؛ رنگ روشن یا راه‌راه ظریف.',
+    deadline: isoFuture(5),
+    status: 'open',
+    createdAt: iso(4, 14),
+    updatedAt: iso(4, 14),
+  },
+];
 
 /* ------------------------------ وضعیت اولیه کل ----------------------------- */
 
@@ -673,6 +744,10 @@ export const buildSeedDatabase = (): DatabaseShape => {
     payments: [],
     inventoryTransactions,
     orderHistory: [],
+    proformas: [],
+    sourcingRequests: SEED_SOURCING,
+    supplyOffers: [],
+    ratings: [],
     interviews: SAMPLE_INTERVIEWS,
     session: { userId: null },
   };

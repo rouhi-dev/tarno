@@ -31,7 +31,7 @@ export const MvpLayout = () => {
       <div className="mb-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="label-eyebrow">بخش ب — محصول کمینه پذیرفتنی</span>
+            <span className="label-eyebrow">بازارگاه تارنو</span>
             <h1 className="mt-1.5 font-display text-[30px] font-bold leading-tight text-ink">
               محیط عملیاتی تارنو
             </h1>
@@ -74,6 +74,12 @@ export const MvpLayout = () => {
               <NavLink to="/mvp/seller/requests" className={linkClass}>
                 درخواست‌های خرید
               </NavLink>
+              <NavLink to="/mvp/seller/orders" className={linkClass}>
+                سفارش‌های دریافتی
+              </NavLink>
+              <NavLink to="/mvp/sourcing" className={linkClass}>
+                نیازهای خریداران
+              </NavLink>
             </>
           )}
           {currentUser?.role === 'buyer' && (
@@ -83,6 +89,9 @@ export const MvpLayout = () => {
               </NavLink>
               <NavLink to="/mvp/buyer/orders" className={linkClass}>
                 سفارش‌ها و پرداخت
+              </NavLink>
+              <NavLink to="/mvp/sourcing" className={linkClass}>
+                اعلام نیاز خرید
               </NavLink>
             </>
           )}

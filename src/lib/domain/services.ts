@@ -8,6 +8,7 @@
 
 import type {
   DatabaseShape,
+  DealRating,
   FabricListing,
   FieldInterview,
   ID,
@@ -16,21 +17,33 @@ import type {
   OrderHistory,
   Payment,
   PriceOffer,
+  Proforma,
   PurchaseRequest,
   QualityGrade,
+  SourcingRequest,
+  SupplyOffer,
+  VolumeTier,
   FabricSpecs,
 } from './types';
 import { humanCode, nextSeq, uid } from './ids';
 import * as inv from './inventory';
-import { canTransition, ORDER_TRANSITIONS, REQUEST_TRANSITIONS } from './transitions';
+import {
+  canTransition,
+  ORDER_TRANSITIONS,
+  REQUEST_TRANSITIONS,
+  SOURCING_TRANSITIONS,
+} from './transitions';
 import {
   validateListingDraft,
   validatePriceOffer,
   validatePurchaseRequest,
   validateRejection,
+  validateVolumeTiers,
   type FieldErrors,
   type ListingDraftInput,
 } from './validation';
+import { priceFor, sortedTiers } from './pricing';
+import { commissionFor } from '../content/economics';
 
 export type ServiceResult<T> =
   | { ok: true; db: DatabaseShape; data: T }
@@ -63,6 +76,13 @@ export const createListing = (
   const category = db.categories.find((c) => c.id === input.categoryId);
   const v = validateListingDraft({ ...input, imageCount: input.images.length }, category);
   if (!v.ok) return err(v.errors);
+
+  const tiers = sortedTiers(input.volumeTiers ?? []);
+  const tv = validateVolumeTiers(tiers, {
+    minOrderQuantity: input.minOrderQuantity,
+    totalQuantity: input.totalQuantity,
+  });
+  if (!tv.ok) return err(tv.errors);
   if (!category) return err({ categoryId: 'دسته انتخاب‌شده معتبر نیست.' });
 
   const seller = db.users.find((u) => u.id === sellerId);
@@ -86,6 +106,7 @@ export const createListing = (
     minOrderQuantity: input.minOrderQuantity,
     pricePerUnit: input.pricePerUnit,
     negotiable: input.negotiable,
+    volumeTiers: tiers,
     qualityGrade: input.qualityGrade as QualityGrade,
     defects: input.defects.trim(),
     province: input.province.trim(),
@@ -220,7 +241,8 @@ export const submitPurchaseRequest = (
     buyerId,
     sellerId: listing.sellerId,
     quantity: input.quantity,
-    quotedUnitPrice: listing.pricePerUnit,
+    // قیمت لحظه ثبت با احتساب پله تخفیف حجمی (SC-08)
+    quotedUnitPrice: priceFor(listing, input.quantity).unitPrice,
     message: input.message.trim(),
     status: 'pending',
     rejectionReason: null,
@@ -326,8 +348,15 @@ export const confirmOfferAndCreateOrder = (
   if (!listing) return err({ _form: 'آگهی مرتبط یافت نشد.' });
 
   const offer = db.priceOffers.find((o) => o.id === request.priceOfferId);
-  const unitPrice = offer?.unitPrice ?? request.quotedUnitPrice;
   const quantity = offer?.quantity ?? request.quantity;
+  /*
+   * قیمت نهایی: اگر فروشنده قیمت توافقی داده باشد همان ملاک است، وگرنه قیمت
+   * پله تخفیف حجمی برای همین مقدار. درصد تخفیف جداگانه ثبت می‌شود تا در
+   * پیش‌فاکتور قابل نمایش و قابل حسابرسی باشد.
+   */
+  const applied = priceFor(listing, quantity);
+  const unitPrice = offer?.unitPrice ?? applied.unitPrice;
+  const totalAmount = Math.round(quantity * unitPrice);
 
   // نگهبان بیش‌فروشی: ممکن است بین پذیرش فروشنده و تأیید خریدار، موجودی کاهش یافته باشد.
   const reserved = inv.reserve(inv.ledgerOf(listing), quantity);
@@ -341,9 +370,14 @@ export const confirmOfferAndCreateOrder = (
     buyerId,
     sellerId: listing.sellerId,
     quantity,
+    listUnitPrice: listing.pricePerUnit,
+    volumeDiscountPercent: offer ? 0 : applied.discountPercent,
     unitPrice,
-    totalAmount: Math.round(quantity * unitPrice),
+    totalAmount,
+    platformFee: commissionFor(totalAmount),
     status: 'awaiting_payment',
+    shippedAt: null,
+    deliveredAt: null,
     createdAt: now(),
     updatedAt: now(),
   };
@@ -537,3 +571,457 @@ export const removeInterview = (db: DatabaseShape, id: ID): ServiceResult<ID> =>
   data: id,
   db: { ...db, interviews: db.interviews.filter((i) => i.id !== id) },
 });
+
+/* ========================================================================== */
+/* SC-08 — به‌روزرسانی پله‌های تخفیف حجمی یک آگهی                              */
+/* ========================================================================== */
+
+export const updateVolumeTiers = (
+  db: DatabaseShape,
+  sellerId: ID,
+  listingId: ID,
+  tiers: VolumeTier[],
+): ServiceResult<FabricListing> => {
+  const listing = db.listings.find((l) => l.id === listingId);
+  if (!listing) return err({ _form: 'آگهی یافت نشد.' });
+  if (listing.sellerId !== sellerId) return err({ _form: 'این آگهی به حساب شما تعلق ندارد.' });
+
+  const sorted = sortedTiers(tiers);
+  const v = validateVolumeTiers(sorted, {
+    minOrderQuantity: listing.minOrderQuantity,
+    totalQuantity: listing.totalQuantity,
+  });
+  if (!v.ok) return err(v.errors);
+
+  const next: FabricListing = { ...listing, volumeTiers: sorted, updatedAt: now() };
+  return { ok: true, data: next, db: { ...db, listings: upsert(db.listings, next) } };
+};
+
+/* ========================================================================== */
+/* SC-09 — صدور پیش‌فاکتور برای یک سفارش                                      */
+/* ========================================================================== */
+
+/** اعتبار پیش‌فاکتور از لحظه صدور (روز). */
+export const PROFORMA_VALID_DAYS = 7;
+
+export const issueProforma = (
+  db: DatabaseShape,
+  actorId: ID,
+  orderId: ID,
+): ServiceResult<Proforma> => {
+  const order = db.orders.find((o) => o.id === orderId);
+  if (!order) return err({ _form: 'سفارش یافت نشد.' });
+  if (order.buyerId !== actorId && order.sellerId !== actorId)
+    return err({ _form: 'این سفارش به حساب شما مربوط نیست.' });
+  if (order.status === 'cancelled' || order.status === 'payment_failed')
+    return err({ _form: 'برای سفارش لغوشده یا پرداخت‌ناموفق، پیش‌فاکتور صادر نمی‌شود.' });
+
+  // پیش‌فاکتور برای هر سفارش یک بار صادر می‌شود و سند صادرشده تغییر نمی‌کند.
+  const existing = db.proformas.find((p) => p.orderId === orderId);
+  if (existing) return { ok: true, data: existing, db };
+
+  const listing = db.listings.find((l) => l.id === order.listingId);
+  if (!listing) return err({ _form: 'آگهی مرتبط با این سفارش یافت نشد.' });
+
+  const sellerProfile = db.businessProfiles.find((b) => b.ownerUserId === order.sellerId);
+  const buyerProfile = db.businessProfiles.find((b) => b.ownerUserId === order.buyerId);
+
+  const specsSummary = [
+    listing.specs.fiber,
+    listing.specs.width ? `عرض ${listing.specs.width} سانتی‌متر` : null,
+    listing.specs.gsm ? `گراماژ ${listing.specs.gsm}` : null,
+    `درجه ${listing.qualityGrade}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const issuedAt = now();
+  const validUntil = new Date(
+    Date.now() + PROFORMA_VALID_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+
+  const proforma: Proforma = {
+    id: uid('prf'),
+    code: humanCode('PRF', nextSeq(db.proformas, 'PRF', 3301)),
+    orderId: order.id,
+    issuedByUserId: actorId,
+    issuedAt,
+    snapshot: {
+      listingCode: listing.code,
+      listingTitle: listing.title,
+      specsSummary,
+      sellerTitle: sellerProfile?.businessName ?? 'فروشنده',
+      buyerTitle: buyerProfile?.businessName ?? 'خریدار',
+      quantity: order.quantity,
+      unit: listing.unit,
+      listUnitPrice: order.listUnitPrice,
+      volumeDiscountPercent: order.volumeDiscountPercent,
+      unitPrice: order.unitPrice,
+      subtotal: order.totalAmount,
+      platformFee: order.platformFee,
+      total: order.totalAmount,
+    },
+    validUntil,
+  };
+
+  return { ok: true, data: proforma, db: { ...db, proformas: [proforma, ...db.proformas] } };
+};
+
+/* ========================================================================== */
+/* SC-10 — اعلام نیاز خرید و پاسخ تأمین‌کنندگان                                */
+/* ========================================================================== */
+
+export interface SourcingInput {
+  categoryId: ID;
+  title: string;
+  quantity: number;
+  maxUnitPrice: number;
+  minQualityGrade: QualityGrade | '';
+  specNotes: string;
+  /** مهلت پاسخ‌گویی بر حسب روز از امروز */
+  deadlineDays: number;
+}
+
+export const createSourcingRequest = (
+  db: DatabaseShape,
+  buyerId: ID,
+  input: SourcingInput,
+): ServiceResult<SourcingRequest> => {
+  const buyer = db.users.find((u) => u.id === buyerId);
+  if (!buyer) return err({ _form: 'برای ثبت اعلام نیاز باید وارد سامانه شوید.' });
+  if (buyer.role === 'admin') return err({ _form: 'حساب مدیر سامانه اعلام نیاز ثبت نمی‌کند.' });
+
+  const category = db.categories.find((c) => c.id === input.categoryId);
+  const errors: FieldErrors = {};
+  if (!category) errors.categoryId = 'دسته پارچه را انتخاب کنید.';
+  if (input.title.trim().length < 8) errors.title = 'عنوان نیاز باید دست‌کم ۸ نویسه باشد.';
+  if (!Number.isFinite(input.quantity) || input.quantity <= 0)
+    errors.quantity = 'مقدار مورد نیاز باید عددی مثبت باشد.';
+  if (!Number.isFinite(input.maxUnitPrice) || input.maxUnitPrice <= 0)
+    errors.maxUnitPrice = 'سقف قیمت واحد باید عددی مثبت باشد.';
+  if (!input.minQualityGrade) errors.minQualityGrade = 'حداقل درجه کیفی قابل پذیرش را مشخص کنید.';
+  if (!Number.isFinite(input.deadlineDays) || input.deadlineDays < 1 || input.deadlineDays > 60)
+    errors.deadlineDays = 'مهلت پاسخ‌گویی باید میان ۱ تا ۶۰ روز باشد.';
+
+  // قاعده ضد اعلام نیاز تکراری: یک نیاز باز برای هر خریدار در هر دسته
+  const duplicate = db.sourcingRequests.find(
+    (r) => r.buyerId === buyerId && r.categoryId === input.categoryId && r.status === 'open',
+  );
+  if (duplicate)
+    errors._form = `شما یک اعلام نیاز باز (${duplicate.code}) در همین دسته دارید؛ ابتدا آن را ببندید.`;
+
+  if (Object.keys(errors).length > 0) return err(errors);
+
+  const request: SourcingRequest = {
+    id: uid('need'),
+    code: humanCode('NEED', nextSeq(db.sourcingRequests, 'NEED', 7701)),
+    buyerId,
+    categoryId: category!.id,
+    title: input.title.trim(),
+    quantity: input.quantity,
+    unit: category!.unit,
+    maxUnitPrice: input.maxUnitPrice,
+    minQualityGrade: input.minQualityGrade as QualityGrade,
+    specNotes: input.specNotes.trim(),
+    deadline: new Date(Date.now() + input.deadlineDays * 24 * 60 * 60 * 1000).toISOString(),
+    status: 'open',
+    createdAt: now(),
+    updatedAt: now(),
+  };
+
+  return {
+    ok: true,
+    data: request,
+    db: { ...db, sourcingRequests: [request, ...db.sourcingRequests] },
+  };
+};
+
+/** رتبه‌بندی درجه کیفی برای مقایسه: A بهتر از B و B بهتر از C. */
+const GRADE_RANK: Record<QualityGrade, number> = { A: 3, B: 2, C: 1 };
+
+export const submitSupplyOffer = (
+  db: DatabaseShape,
+  sellerId: ID,
+  sourcingRequestId: ID,
+  input: { listingId: ID; quantity: number; unitPrice: number; note: string },
+): ServiceResult<SupplyOffer> => {
+  const need = db.sourcingRequests.find((r) => r.id === sourcingRequestId);
+  if (!need) return err({ _form: 'اعلام نیاز یافت نشد.' });
+  if (need.status !== 'open') return err({ _form: 'این اعلام نیاز دیگر باز نیست.' });
+  if (new Date(need.deadline).getTime() < Date.now())
+    return err({ _form: 'مهلت پاسخ‌گویی به این اعلام نیاز گذشته است.' });
+  if (need.buyerId === sellerId) return err({ _form: 'به اعلام نیاز خودتان نمی‌توانید پیشنهاد بدهید.' });
+
+  const listing = db.listings.find((l) => l.id === input.listingId);
+  const errors: FieldErrors = {};
+  if (!listing) {
+    errors.listingId = 'آگهی انتخاب‌شده معتبر نیست.';
+    return err(errors);
+  }
+  if (listing.sellerId !== sellerId) errors.listingId = 'تنها از آگهی‌های خودتان می‌توانید پیشنهاد بدهید.';
+  if (listing.status !== 'active') errors.listingId = 'تنها آگهی فعال قابل پیشنهاد دادن است.';
+  if (listing.categoryId !== need.categoryId)
+    errors.listingId = 'دسته آگهی با دسته اعلام‌شده در نیاز خریدار یکی نیست.';
+  if (GRADE_RANK[listing.qualityGrade] < GRADE_RANK[need.minQualityGrade])
+    errors.listingId = `درجه کیفی این آگهی از حداقل مورد پذیرش خریدار (درجه ${need.minQualityGrade}) پایین‌تر است.`;
+
+  if (!Number.isFinite(input.quantity) || input.quantity <= 0)
+    errors.quantity = 'مقدار پیشنهادی باید عددی مثبت باشد.';
+  else if (input.quantity > listing.availableQuantity)
+    errors.quantity = `موجودی قابل عرضه این آگهی ${listing.availableQuantity} است.`;
+  else if (input.quantity < listing.minOrderQuantity)
+    errors.quantity = `مقدار پیشنهادی نباید از حداقل سفارش آگهی (${listing.minOrderQuantity}) کمتر باشد.`;
+
+  if (!Number.isFinite(input.unitPrice) || input.unitPrice <= 0)
+    errors.unitPrice = 'قیمت واحد پیشنهادی باید عددی مثبت باشد.';
+  else if (input.unitPrice > need.maxUnitPrice)
+    errors.unitPrice = 'قیمت پیشنهادی از سقف اعلام‌شده خریدار بالاتر است.';
+
+  const duplicate = db.supplyOffers.find(
+    (o) =>
+      o.sourcingRequestId === sourcingRequestId &&
+      o.listingId === input.listingId &&
+      o.status === 'pending',
+  );
+  if (duplicate) errors._form = `برای همین آگهی یک پیشنهاد باز (${duplicate.code}) ثبت کرده‌اید.`;
+
+  if (Object.keys(errors).length > 0) return err(errors);
+
+  const offer: SupplyOffer = {
+    id: uid('sup'),
+    code: humanCode('SUP', nextSeq(db.supplyOffers, 'SUP', 4401)),
+    sourcingRequestId,
+    sellerId,
+    listingId: input.listingId,
+    quantity: input.quantity,
+    unitPrice: input.unitPrice,
+    note: input.note.trim(),
+    status: 'pending',
+    purchaseRequestId: null,
+    createdAt: now(),
+    updatedAt: now(),
+  };
+
+  return { ok: true, data: offer, db: { ...db, supplyOffers: [offer, ...db.supplyOffers] } };
+};
+
+/**
+ * پذیرش پیشنهاد تأمین: به جای ساخت یک مسیر موازی، همان زنجیره فاز ۱ را تغذیه
+ * می‌کند — یک درخواست خرید در وضعیت «در انتظار تأیید خریدار» به‌همراه پیشنهاد
+ * قیمت فروشنده ساخته می‌شود تا خریدار با همان مسیر همیشگی سفارش را قطعی کند.
+ */
+export const acceptSupplyOffer = (
+  db: DatabaseShape,
+  buyerId: ID,
+  offerId: ID,
+): ServiceResult<PurchaseRequest> => {
+  const offer = db.supplyOffers.find((o) => o.id === offerId);
+  if (!offer) return err({ _form: 'پیشنهاد یافت نشد.' });
+  if (offer.status !== 'pending') return err({ _form: 'این پیشنهاد پیش‌تر تعیین تکلیف شده است.' });
+
+  const need = db.sourcingRequests.find((r) => r.id === offer.sourcingRequestId);
+  if (!need) return err({ _form: 'اعلام نیاز مرتبط یافت نشد.' });
+  if (need.buyerId !== buyerId) return err({ _form: 'این اعلام نیاز به حساب شما تعلق ندارد.' });
+  if (need.status !== 'open') return err({ _form: 'این اعلام نیاز دیگر باز نیست.' });
+
+  const listing = db.listings.find((l) => l.id === offer.listingId);
+  if (!listing) return err({ _form: 'آگهی مرتبط یافت نشد.' });
+  if (offer.quantity > listing.availableQuantity)
+    return err({
+      _form: `موجودی قابل عرضه از زمان ثبت پیشنهاد کاهش یافته است (اکنون ${listing.availableQuantity}).`,
+    });
+
+  const request: PurchaseRequest = {
+    id: uid('req'),
+    code: humanCode('REQ', nextSeq(db.purchaseRequests, 'REQ', 10201)),
+    listingId: listing.id,
+    buyerId,
+    sellerId: offer.sellerId,
+    quantity: offer.quantity,
+    quotedUnitPrice: offer.unitPrice,
+    message: `ایجادشده از پذیرش پیشنهاد ${offer.code} در اعلام نیاز ${need.code}`,
+    status: 'awaiting_buyer',
+    rejectionReason: null,
+    priceOfferId: null,
+    orderId: null,
+    createdAt: now(),
+    updatedAt: now(),
+  };
+
+  const priceOffer: PriceOffer = {
+    id: uid('off'),
+    requestId: request.id,
+    byUserId: offer.sellerId,
+    unitPrice: offer.unitPrice,
+    quantity: offer.quantity,
+    note: offer.note || 'پیشنهاد تأمین در پاسخ به اعلام نیاز خریدار',
+    createdAt: now(),
+  };
+
+  const nextOffer: SupplyOffer = {
+    ...offer,
+    status: 'accepted',
+    purchaseRequestId: request.id,
+    updatedAt: now(),
+  };
+
+  // سایر پیشنهادهای باز همان نیاز، رد می‌شوند و نیاز «تأمین‌شده» علامت می‌خورد.
+  const others = db.supplyOffers.map((o) =>
+    o.sourcingRequestId === need.id && o.id !== offer.id && o.status === 'pending'
+      ? { ...o, status: 'declined' as const, updatedAt: now() }
+      : o,
+  );
+
+  const nextNeed: SourcingRequest = { ...need, status: 'fulfilled', updatedAt: now() };
+
+  return {
+    ok: true,
+    data: request,
+    db: {
+      ...db,
+      purchaseRequests: [{ ...request, priceOfferId: priceOffer.id }, ...db.purchaseRequests],
+      priceOffers: [priceOffer, ...db.priceOffers],
+      supplyOffers: upsert(others, nextOffer),
+      sourcingRequests: upsert(db.sourcingRequests, nextNeed),
+    },
+  };
+};
+
+export const closeSourcingRequest = (
+  db: DatabaseShape,
+  buyerId: ID,
+  needId: ID,
+): ServiceResult<SourcingRequest> => {
+  const need = db.sourcingRequests.find((r) => r.id === needId);
+  if (!need) return err({ _form: 'اعلام نیاز یافت نشد.' });
+  if (need.buyerId !== buyerId) return err({ _form: 'این اعلام نیاز به حساب شما تعلق ندارد.' });
+  if (!canTransition(SOURCING_TRANSITIONS, need.status, 'closed'))
+    return err({ _form: 'این اعلام نیاز در وضعیت قابل بستن نیست.' });
+
+  const next: SourcingRequest = { ...need, status: 'closed', updatedAt: now() };
+  const offers = db.supplyOffers.map((o) =>
+    o.sourcingRequestId === needId && o.status === 'pending'
+      ? { ...o, status: 'declined' as const, updatedAt: now() }
+      : o,
+  );
+  return {
+    ok: true,
+    data: next,
+    db: { ...db, sourcingRequests: upsert(db.sourcingRequests, next), supplyOffers: offers },
+  };
+};
+
+/* ========================================================================== */
+/* SC-11 — ثبت ارسال، تأیید تحویل و امتیازدهی دوطرفه                          */
+/* ========================================================================== */
+
+export const markOrderShipped = (
+  db: DatabaseShape,
+  sellerId: ID,
+  orderId: ID,
+  trackingNote: string,
+): ServiceResult<Order> => {
+  const order = db.orders.find((o) => o.id === orderId);
+  if (!order) return err({ _form: 'سفارش یافت نشد.' });
+  if (order.sellerId !== sellerId) return err({ _form: 'این سفارش به آگهی‌های شما مربوط نیست.' });
+  if (!canTransition(ORDER_TRANSITIONS, order.status, 'shipped'))
+    return err({ _form: 'تنها سفارش پرداخت‌شده را می‌توان ارسال‌شده علامت زد.' });
+  if (trackingNote.trim().length < 4)
+    return err({ trackingNote: 'شماره بارنامه یا توضیح ارسال را وارد کنید (دست‌کم ۴ نویسه).' });
+
+  const next: Order = { ...order, status: 'shipped', shippedAt: now(), updatedAt: now() };
+  const history: OrderHistory = {
+    id: uid('oh'),
+    orderId: order.id,
+    from: order.status,
+    to: 'shipped',
+    actorId: sellerId,
+    note: `ثبت ارسال محموله — ${trackingNote.trim()}`,
+    createdAt: now(),
+  };
+  return {
+    ok: true,
+    data: next,
+    db: { ...db, orders: upsert(db.orders, next), orderHistory: [history, ...db.orderHistory] },
+  };
+};
+
+export const confirmDelivery = (
+  db: DatabaseShape,
+  buyerId: ID,
+  orderId: ID,
+): ServiceResult<Order> => {
+  const order = db.orders.find((o) => o.id === orderId);
+  if (!order) return err({ _form: 'سفارش یافت نشد.' });
+  if (order.buyerId !== buyerId) return err({ _form: 'این سفارش به حساب شما تعلق ندارد.' });
+  if (!canTransition(ORDER_TRANSITIONS, order.status, 'delivered'))
+    return err({ _form: 'تنها سفارش ارسال‌شده را می‌توان تحویل‌شده تأیید کرد.' });
+
+  const next: Order = { ...order, status: 'delivered', deliveredAt: now(), updatedAt: now() };
+  const history: OrderHistory = {
+    id: uid('oh'),
+    orderId: order.id,
+    from: order.status,
+    to: 'delivered',
+    actorId: buyerId,
+    note: 'تأیید دریافت محموله توسط خریدار؛ چرخه معامله بسته شد.',
+    createdAt: now(),
+  };
+  return {
+    ok: true,
+    data: next,
+    db: { ...db, orders: upsert(db.orders, next), orderHistory: [history, ...db.orderHistory] },
+  };
+};
+
+export const rateDeal = (
+  db: DatabaseShape,
+  actorId: ID,
+  orderId: ID,
+  input: { score: number; comment: string },
+): ServiceResult<DealRating> => {
+  const order = db.orders.find((o) => o.id === orderId);
+  if (!order) return err({ _form: 'سفارش یافت نشد.' });
+  if (order.status !== 'delivered')
+    return err({ _form: 'امتیازدهی تنها پس از تأیید تحویل ممکن است.' });
+
+  const isBuyer = order.buyerId === actorId;
+  const isSeller = order.sellerId === actorId;
+  if (!isBuyer && !isSeller) return err({ _form: 'این سفارش به حساب شما مربوط نیست.' });
+
+  const duplicate = db.ratings.find((r) => r.orderId === orderId && r.byUserId === actorId);
+  if (duplicate) return err({ _form: 'شما برای این سفارش امتیاز ثبت کرده‌اید.' });
+
+  const errors: FieldErrors = {};
+  const score = Math.round(input.score);
+  if (!Number.isFinite(score) || score < 1 || score > 5)
+    errors.score = 'امتیاز باید عددی میان ۱ تا ۵ باشد.';
+  // قاعده شفافیت: امتیاز پایین بدون توضیح، برای طرف مقابل قابل اصلاح نیست.
+  if (score <= 2 && input.comment.trim().length < 10)
+    errors.comment = 'برای امتیاز ۱ یا ۲، ثبت دلیل (دست‌کم ۱۰ نویسه) الزامی است.';
+  if (Object.keys(errors).length > 0) return err(errors);
+
+  const rating: DealRating = {
+    id: uid('rat'),
+    orderId,
+    byUserId: actorId,
+    toUserId: isBuyer ? order.sellerId : order.buyerId,
+    byRole: isBuyer ? 'buyer' : 'seller',
+    score: score as DealRating['score'],
+    comment: input.comment.trim(),
+    createdAt: now(),
+  };
+
+  return { ok: true, data: rating, db: { ...db, ratings: [rating, ...db.ratings] } };
+};
+
+/** میانگین امتیاز یک کاربر — مبنای نشان اعتماد پروفایل. */
+export const ratingSummary = (
+  db: DatabaseShape,
+  userId: ID,
+): { average: number; count: number } => {
+  const items = db.ratings.filter((r) => r.toUserId === userId);
+  if (items.length === 0) return { average: 0, count: 0 };
+  const sum = items.reduce((a, r) => a + r.score, 0);
+  return { average: sum / items.length, count: items.length };
+};

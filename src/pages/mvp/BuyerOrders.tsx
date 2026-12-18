@@ -3,15 +3,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../lib/store/StoreProvider';
-import { ordersOfBuyer } from '../../lib/domain/queries';
-import { settlePayment } from '../../lib/domain/services';
+import { ordersOfBuyer, ratingsOfOrder } from '../../lib/domain/queries';
+import { confirmDelivery, rateDeal, settlePayment } from '../../lib/domain/services';
 import { ORDER_STATUS_LABEL } from '../../lib/domain/transitions';
 import { Badge, Button, EmptyState, Note, cx } from '../../components/ui/primitives';
+import { RatingForm, RatingList } from '../../components/mvp/Rating';
 import { faDateTime, faNum, qty, toman } from '../../lib/format';
 
 const STATUS_TONE = {
   awaiting_payment: 'warn',
   paid: 'ok',
+  shipped: 'pine',
+  delivered: 'ok',
   cancelled: 'neutral',
   payment_failed: 'danger',
 } as const;
@@ -29,6 +32,33 @@ export const BuyerOrders = () => {
         </Link>
       </Note>
     );
+
+  const confirmReceipt = (orderId: string, code: string) => {
+    const res = run((current) => confirmDelivery(current, currentUser.id, orderId));
+    if (!res.ok) {
+      notify({ tone: 'error', title: 'تأیید تحویل انجام نشد', detail: res.errors._form });
+      return;
+    }
+    notify({
+      tone: 'success',
+      title: `تحویل سفارش ${code} تأیید شد`,
+      detail: 'اکنون می‌توانید به فروشنده امتیاز بدهید.',
+    });
+  };
+
+  const rate = (orderId: string, score: number, comment: string) => {
+    const res = run((current) => rateDeal(current, currentUser.id, orderId, { score, comment }));
+    if (!res.ok) {
+      notify({
+        tone: 'error',
+        title: 'ثبت امتیاز انجام نشد',
+        detail: res.errors._form ?? res.errors.comment ?? res.errors.score,
+      });
+      return false;
+    }
+    notify({ tone: 'success', title: 'امتیاز شما ثبت شد' });
+    return true;
+  };
 
   const orders = ordersOfBuyer(db, currentUser.id).sort(
     (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
@@ -150,8 +180,34 @@ export const BuyerOrders = () => {
                           پرداخت شبیه‌سازی‌شده
                         </Button>
                       )}
+                      {o.status !== 'cancelled' && o.status !== 'payment_failed' && (
+                        <Link to={`/mvp/order/${o.id}/proforma`}>
+                          <Button size="sm" variant="secondary">
+                            پیش‌فاکتور
+                          </Button>
+                        </Link>
+                      )}
+                      {o.status === 'shipped' && (
+                        <Button size="sm" onClick={() => confirmReceipt(o.id, o.code)}>
+                          تأیید دریافت محموله
+                        </Button>
+                      )}
                     </div>
                   </div>
+
+                  {o.status === 'delivered' && (
+                    <div className="mt-4 border-t border-line pt-3">
+                      {ratingsOfOrder(db, o.id).some((r) => r.byUserId === currentUser.id) ? (
+                        <RatingList ratings={ratingsOfOrder(db, o.id)} db={db} />
+                      ) : (
+                        <RatingForm
+                          orderId={o.id}
+                          title="امتیاز شما به فروشنده"
+                          onSubmit={(score, comment) => rate(o.id, score, comment)}
+                        />
+                      )}
+                    </div>
+                  )}
 
                   {isPaying && (
                     <div className="mt-4 rounded-lg border border-line bg-raised p-4">

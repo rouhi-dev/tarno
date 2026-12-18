@@ -6,6 +6,7 @@ import { useStore } from '../../lib/store/StoreProvider';
 import { imagesOfListing, txOfListing } from '../../lib/domain/queries';
 import { submitPurchaseRequest } from '../../lib/domain/services';
 import { validatePurchaseRequest } from '../../lib/domain/validation';
+import { priceFor } from '../../lib/domain/pricing';
 import { SpecTable } from '../../components/mvp/SpecTable';
 import { GradeBadge, StatusBadge } from '../../components/mvp/ListingCard';
 import { LedgerBar } from '../../components/charts/LedgerBar';
@@ -69,7 +70,8 @@ export const ListingDetail = () => {
     const n = parseNum(quantity);
     if (!Number.isFinite(n)) return null;
     const v = validatePurchaseRequest({ quantity: n, message }, listing, currentUser?.id ?? 'guest');
-    return { n, amount: n * listing.pricePerUnit, valid: v.ok, error: v.errors.quantity };
+    const applied = priceFor(listing, n);
+    return { n, amount: applied.total, applied, valid: v.ok, error: v.errors.quantity };
   }, [quantity, message, listing, currentUser?.id]);
 
   const submit = () => {
@@ -242,6 +244,27 @@ export const ListingDetail = () => {
                 برای هر {listing.unit === 'meter' ? 'متر' : 'کیلوگرم'}
               </p>
 
+              {listing.volumeTiers.length > 0 && (
+                <div className="mb-4 rounded-lg border border-pine-700/25 bg-pine-100 p-3">
+                  <p className="label-eyebrow mb-1.5">تخفیف حجمی این آگهی</p>
+                  <ul className="flex flex-col gap-1">
+                    {listing.volumeTiers.map((t) => (
+                      <li
+                        key={t.minQuantity}
+                        className="num flex items-baseline justify-between gap-2 text-[12px] text-body"
+                      >
+                        <span>از {qty(t.minQuantity, listing.unit)} به بالا</span>
+                        <strong className="text-ink">
+                          {faNum(t.discountPercent)}٪ ({toman(
+                            Math.round(listing.pricePerUnit * (1 - t.discountPercent / 100)),
+                          )})
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <LedgerBar
                 total={listing.totalQuantity}
                 available={listing.availableQuantity}
@@ -341,9 +364,22 @@ export const ListingDetail = () => {
                     <div className="rounded-lg border border-ok/35 bg-[color-mix(in_srgb,var(--ok)_7%,transparent)] p-3">
                       <p className="text-[12px] text-muted">مبلغ تقریبی این درخواست</p>
                       <p className="num text-[17px] font-bold text-ok">{toman(preview.amount)}</p>
+                      {preview.applied.discountPercent > 0 && (
+                        <p className="num mt-1 text-[11.5px] leading-6 text-ok">
+                          تخفیف حجمی {faNum(preview.applied.discountPercent)}٪ اعمال شد — قیمت واحد{' '}
+                          {toman(preview.applied.unitPrice)} (صرفه‌جویی{' '}
+                          {toman(preview.applied.savings)})
+                        </p>
+                      )}
+                      {preview.applied.nextTier && (
+                        <p className="num mt-1 text-[11.5px] leading-6 text-body">
+                          با {qty(preview.applied.nextTier.quantityGap, listing.unit)} بیشتر، تخفیف{' '}
+                          {faNum(preview.applied.nextTier.tier.discountPercent)}٪ فعال می‌شود.
+                        </p>
+                      )}
                       <p className="mt-1 text-[11px] leading-6 text-muted">
                         قیمت نهایی را فروشنده در پاسخ به درخواست تعیین می‌کند؛ این مبلغ بر پایه
-                        قیمت فعلی آگهی است.
+                        قیمت فعلی آگهی و پله‌های تخفیف آن است.
                       </p>
                     </div>
                   )}

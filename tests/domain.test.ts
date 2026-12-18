@@ -11,6 +11,7 @@ import type { DatabaseShape } from '../src/lib/domain/types.ts';
 import * as svc from '../src/lib/domain/services.ts';
 import { checkInvariant, ledgerOf } from '../src/lib/domain/inventory.ts';
 import { filterListings, EMPTY_FILTER, auditInventory } from '../src/lib/domain/queries.ts';
+import { priceFor } from '../src/lib/domain/pricing.ts';
 import {
   COMMISSION_TIERS,
   SELLER_CASE_DEFAULTS,
@@ -603,6 +604,344 @@ test('T-25ج', 'داده پایه از ابتدا ناوردا را رعایت �
   assertInvariant(db, 'seed');
   assert.ok(db.listings.length >= 10, 'داده پایه باید حداقل ۱۰ آگهی داشته باشد');
   assert.ok(db.users.length >= 5, 'حساب‌های دمو برای هر سه نقش باید موجود باشد');
+});
+
+/* ---------------- SC-08 — تخفیف پلکانی حجمی روی آگهی ---------------- */
+
+test('T-27الف', 'پله تخفیف حجمی، قیمت واحد و مبلغ کل را کاهش می‌دهد', () => {
+  const db = buildSeedDatabase();
+  const listing = db.listings.find((l) => l.id === 'lst_1')!;
+  assert.ok(listing.volumeTiers.length >= 2, 'داده پایه باید آگهی دارای پله تخفیف داشته باشد');
+
+  const below = priceFor(listing, 100);
+  assert.equal(below.discountPercent, 0, 'زیر آستانه نباید تخفیفی اعمال شود');
+  assert.equal(below.unitPrice, listing.pricePerUnit);
+
+  const first = priceFor(listing, 400);
+  assert.equal(first.discountPercent, 5);
+  assert.equal(first.unitPrice, Math.round(listing.pricePerUnit * 0.95));
+
+  const second = priceFor(listing, 1000);
+  assert.equal(second.discountPercent, 9, 'بالاترین پله قابل اعمال باید انتخاب شود');
+  assert.ok(second.savings > first.savings, 'صرفه‌جویی باید با حجم بیشتر، بیشتر شود');
+});
+
+test('T-27ب', 'پله بعدی و فاصله تا آن محاسبه می‌شود', () => {
+  const db = buildSeedDatabase();
+  const listing = db.listings.find((l) => l.id === 'lst_1')!;
+  const p = priceFor(listing, 350);
+  assert.ok(p.nextTier, 'پله بعدی باید اعلام شود');
+  assert.equal(p.nextTier!.quantityGap, 50);
+});
+
+test('T-27ج', 'پله نامعتبر (غیرصعودی یا زیر حداقل سفارش) رد می‌شود', () => {
+  const db = buildSeedDatabase();
+  const listing = db.listings.find((l) => l.id === 'lst_3')!;
+
+  const descending = svc.updateVolumeTiers(db, listing.sellerId, listing.id, [
+    { minQuantity: listing.minOrderQuantity + 50, discountPercent: 10 },
+    { minQuantity: listing.minOrderQuantity + 200, discountPercent: 4 },
+  ]);
+  assert.ok(!descending.ok, 'درصد تخفیف غیرصعودی باید رد شود');
+
+  const tooLow = svc.updateVolumeTiers(db, listing.sellerId, listing.id, [
+    { minQuantity: Math.max(1, listing.minOrderQuantity - 1), discountPercent: 5 },
+  ]);
+  assert.ok(!tooLow.ok, 'آستانه کمتر از حداقل سفارش باید رد شود');
+
+  const valid = svc.updateVolumeTiers(db, listing.sellerId, listing.id, [
+    { minQuantity: listing.minOrderQuantity + 100, discountPercent: 6 },
+  ]);
+  assert.ok(valid.ok, 'پله معتبر باید پذیرفته شود');
+});
+
+test('T-27د', 'تخفیف حجمی تا سفارش نهایی دنبال می‌شود', () => {
+  let db = buildSeedDatabase();
+  const listing = db.listings.find((l) => l.id === 'lst_2')!;
+  const quantity = 600; // بالای آستانه پله دوم
+
+  const req = svc.submitPurchaseRequest(db, BUYER, listing.id, { quantity, message: 'تست تخفیف' });
+  assert.ok(req.ok);
+  if (!req.ok) return;
+  db = req.db;
+  assert.equal(req.data.quotedUnitPrice, Math.round(listing.pricePerUnit * 0.92));
+
+  const accept = svc.respondToRequest(db, listing.sellerId, req.data.id, {
+    kind: 'accept',
+    unitPrice: req.data.quotedUnitPrice,
+    quantity,
+    note: '',
+  });
+  assert.ok(accept.ok);
+  if (!accept.ok) return;
+  db = accept.db;
+
+  const order = svc.confirmOfferAndCreateOrder(db, BUYER, req.data.id);
+  assert.ok(order.ok);
+  if (!order.ok) return;
+  assert.equal(order.data.listUnitPrice, listing.pricePerUnit);
+  assert.equal(order.data.totalAmount, quantity * req.data.quotedUnitPrice);
+  assert.equal(order.data.platformFee, commissionFor(order.data.totalAmount));
+  assertInvariant(order.db, 'پس از سفارش با تخفیف حجمی');
+});
+
+/* ---------------------- SC-09 — صدور پیش‌فاکتور ---------------------- */
+
+/** چرخه کمکی: از درخواست تا سفارش پرداخت‌شده */
+const makePaidOrder = (): { db: DatabaseShape; orderId: string } => {
+  let db = buildSeedDatabase();
+  const listing = db.listings.find((l) => l.id === 'lst_4')!;
+  const req = svc.submitPurchaseRequest(db, BUYER, listing.id, {
+    quantity: listing.minOrderQuantity,
+    message: 'سفارش آزمون',
+  });
+  if (!req.ok) throw new Error('ثبت درخواست ناموفق');
+  db = req.db;
+  const acc = svc.respondToRequest(db, listing.sellerId, req.data.id, {
+    kind: 'accept',
+    unitPrice: listing.pricePerUnit,
+    quantity: listing.minOrderQuantity,
+    note: '',
+  });
+  if (!acc.ok) throw new Error('پذیرش ناموفق');
+  db = acc.db;
+  const ord = svc.confirmOfferAndCreateOrder(db, BUYER, req.data.id);
+  if (!ord.ok) throw new Error('ساخت سفارش ناموفق');
+  db = ord.db;
+  const pay = svc.settlePayment(db, BUYER, ord.data.id, 'success');
+  if (!pay.ok) throw new Error('پرداخت ناموفق');
+  return { db: pay.db, orderId: ord.data.id };
+};
+
+test('T-28الف', 'پیش‌فاکتور با مقادیر منجمد صادر می‌شود', () => {
+  const { db, orderId } = makePaidOrder();
+  const res = svc.issueProforma(db, BUYER, orderId);
+  assert.ok(res.ok);
+  if (!res.ok) return;
+  const order = db.orders.find((o) => o.id === orderId)!;
+  assert.equal(res.data.snapshot.subtotal, order.totalAmount);
+  assert.equal(res.data.snapshot.platformFee, order.platformFee);
+  assert.ok(res.data.code.startsWith('PRF-'));
+});
+
+test('T-28ب', 'صدور دوباره، همان سند را برمی‌گرداند و سند تازه نمی‌سازد', () => {
+  const { db, orderId } = makePaidOrder();
+  const first = svc.issueProforma(db, BUYER, orderId);
+  assert.ok(first.ok);
+  if (!first.ok) return;
+  const second = svc.issueProforma(first.db, BUYER, orderId);
+  assert.ok(second.ok);
+  if (!second.ok) return;
+  assert.equal(second.data.id, first.data.id);
+  assert.equal(second.db.proformas.length, 1);
+});
+
+test('T-28ج', 'شخص سوم و سفارش لغوشده پیش‌فاکتور نمی‌گیرند', () => {
+  const { db, orderId } = makePaidOrder();
+  const stranger = svc.issueProforma(db, BUYER2, orderId);
+  assert.ok(!stranger.ok, 'کاربر بیرون از معامله نباید پیش‌فاکتور بگیرد');
+
+  let fresh = buildSeedDatabase();
+  const listing = fresh.listings.find((l) => l.id === 'lst_4')!;
+  const req = svc.submitPurchaseRequest(fresh, BUYER, listing.id, {
+    quantity: listing.minOrderQuantity,
+    message: 'سفارش لغو',
+  });
+  assert.ok(req.ok);
+  if (!req.ok) return;
+  fresh = req.db;
+  const acc = svc.respondToRequest(fresh, listing.sellerId, req.data.id, {
+    kind: 'accept',
+    unitPrice: listing.pricePerUnit,
+    quantity: listing.minOrderQuantity,
+    note: '',
+  });
+  assert.ok(acc.ok);
+  if (!acc.ok) return;
+  fresh = acc.db;
+  const ord = svc.confirmOfferAndCreateOrder(fresh, BUYER, req.data.id);
+  assert.ok(ord.ok);
+  if (!ord.ok) return;
+  const cancelled = svc.settlePayment(ord.db, BUYER, ord.data.id, 'cancel');
+  assert.ok(cancelled.ok);
+  if (!cancelled.ok) return;
+  const res = svc.issueProforma(cancelled.db, BUYER, ord.data.id);
+  assert.ok(!res.ok, 'سفارش لغوشده نباید پیش‌فاکتور بگیرد');
+});
+
+/* ------------- SC-10 — اعلام نیاز خرید و پیشنهاد تأمین‌کننده ------------- */
+
+test('T-29الف', 'اعلام نیاز ثبت می‌شود و تکراری در همان دسته رد می‌شود', () => {
+  const db = buildSeedDatabase();
+  const input = {
+    categoryId: 'cat_lining',
+    title: 'نیاز به آستری ساده برای تولید کت',
+    quantity: 800,
+    maxUnitPrice: 120000,
+    minQualityGrade: 'B' as const,
+    specNotes: '',
+    deadlineDays: 10,
+  };
+  const first = svc.createSourcingRequest(db, BUYER, input);
+  assert.ok(first.ok);
+  if (!first.ok) return;
+  assert.ok(first.data.code.startsWith('NEED-'));
+
+  const duplicate = svc.createSourcingRequest(first.db, BUYER, input);
+  assert.ok(!duplicate.ok, 'اعلام نیاز باز تکراری در همان دسته باید رد شود');
+});
+
+test('T-29ب', 'پیشنهاد تأمین قواعد دسته، درجه کیفی، موجودی و سقف قیمت را رعایت می‌کند', () => {
+  const db = buildSeedDatabase();
+  const need = db.sourcingRequests.find((r) => r.id === 'need_seed_1')!;
+  const wrongCategory = db.listings.find(
+    (l) => l.status === 'active' && l.categoryId !== need.categoryId && l.sellerId === SELLER,
+  );
+  if (wrongCategory) {
+    const res = svc.submitSupplyOffer(db, SELLER, need.id, {
+      listingId: wrongCategory.id,
+      quantity: wrongCategory.minOrderQuantity,
+      unitPrice: need.maxUnitPrice,
+      note: '',
+    });
+    assert.ok(!res.ok, 'آگهی خارج از دسته نباید پذیرفته شود');
+  }
+
+  const match = db.listings.find(
+    (l) => l.status === 'active' && l.categoryId === need.categoryId,
+  )!;
+  const tooExpensive = svc.submitSupplyOffer(db, match.sellerId, need.id, {
+    listingId: match.id,
+    quantity: match.minOrderQuantity,
+    unitPrice: need.maxUnitPrice + 1,
+    note: '',
+  });
+  assert.ok(!tooExpensive.ok, 'قیمت بالاتر از سقف خریدار باید رد شود');
+
+  const tooMuch = svc.submitSupplyOffer(db, match.sellerId, need.id, {
+    listingId: match.id,
+    quantity: match.availableQuantity + 1,
+    unitPrice: need.maxUnitPrice,
+    note: '',
+  });
+  assert.ok(!tooMuch.ok, 'مقدار بیش از موجودی قابل عرضه باید رد شود');
+
+  const valid = svc.submitSupplyOffer(db, match.sellerId, need.id, {
+    listingId: match.id,
+    quantity: match.minOrderQuantity,
+    unitPrice: need.maxUnitPrice - 1000,
+    note: 'امکان ارسال نمونه',
+  });
+  assert.ok(valid.ok, 'پیشنهاد معتبر باید ثبت شود');
+});
+
+test('T-29ج', 'پذیرش پیشنهاد، چرخه درخواست خرید فاز اول را تغذیه می‌کند', () => {
+  let db = buildSeedDatabase();
+  const need = db.sourcingRequests.find((r) => r.id === 'need_seed_1')!;
+  const match = db.listings.find(
+    (l) => l.status === 'active' && l.categoryId === need.categoryId,
+  )!;
+
+  const offer = svc.submitSupplyOffer(db, match.sellerId, need.id, {
+    listingId: match.id,
+    quantity: match.minOrderQuantity,
+    unitPrice: need.maxUnitPrice - 5000,
+    note: '',
+  });
+  assert.ok(offer.ok);
+  if (!offer.ok) return;
+  db = offer.db;
+
+  const accepted = svc.acceptSupplyOffer(db, need.buyerId, offer.data.id);
+  assert.ok(accepted.ok);
+  if (!accepted.ok) return;
+  db = accepted.db;
+
+  const request = db.purchaseRequests.find((r) => r.id === accepted.data.id)!;
+  assert.equal(request.status, 'awaiting_buyer', 'درخواست باید در انتظار تأیید خریدار باشد');
+  assert.ok(request.priceOfferId, 'پیشنهاد قیمت فروشنده باید ساخته شود');
+  assert.equal(
+    db.sourcingRequests.find((r) => r.id === need.id)!.status,
+    'fulfilled',
+    'اعلام نیاز باید تأمین‌شده علامت بخورد',
+  );
+
+  // ادامه همان زنجیره: تأیید خریدار ⇒ رزرو موجودی
+  const order = svc.confirmOfferAndCreateOrder(db, need.buyerId, request.id);
+  assert.ok(order.ok, 'سفارش باید از همان مسیر همیشگی ساخته شود');
+  if (!order.ok) return;
+  assert.equal(order.data.unitPrice, offer.data.unitPrice);
+  assertInvariant(order.db, 'پس از پذیرش پیشنهاد تأمین');
+});
+
+/* ------------ SC-11 — ثبت ارسال، تأیید تحویل و امتیازدهی ------------ */
+
+test('T-30الف', 'چرخه ارسال و تحویل تنها از مسیر مجاز پیش می‌رود', () => {
+  const { db, orderId } = makePaidOrder();
+  const order = db.orders.find((o) => o.id === orderId)!;
+
+  const earlyDelivery = svc.confirmDelivery(db, order.buyerId, orderId);
+  assert.ok(!earlyDelivery.ok, 'تأیید تحویل پیش از ثبت ارسال نباید ممکن باشد');
+
+  const noTracking = svc.markOrderShipped(db, order.sellerId, orderId, '');
+  assert.ok(!noTracking.ok, 'ثبت ارسال بدون شماره بارنامه باید رد شود');
+
+  const shipped = svc.markOrderShipped(db, order.sellerId, orderId, 'بارنامه ۱۲۳۴۵');
+  assert.ok(shipped.ok);
+  if (!shipped.ok) return;
+  assert.equal(shipped.data.status, 'shipped');
+  assert.ok(shipped.data.shippedAt);
+
+  const byStranger = svc.confirmDelivery(shipped.db, BUYER2, orderId);
+  assert.ok(!byStranger.ok, 'کاربر دیگر نباید تحویل را تأیید کند');
+
+  const delivered = svc.confirmDelivery(shipped.db, order.buyerId, orderId);
+  assert.ok(delivered.ok);
+  if (!delivered.ok) return;
+  assert.equal(delivered.data.status, 'delivered');
+  assertInvariant(delivered.db, 'پس از تحویل');
+});
+
+test('T-30ب', 'امتیازدهی پس از تحویل، یک بار برای هر طرف و با قاعده شفافیت', () => {
+  const { db, orderId } = makePaidOrder();
+  const order = db.orders.find((o) => o.id === orderId)!;
+
+  const early = svc.rateDeal(db, order.buyerId, orderId, { score: 5, comment: '' });
+  assert.ok(!early.ok, 'امتیازدهی پیش از تحویل نباید ممکن باشد');
+
+  const shipped = svc.markOrderShipped(db, order.sellerId, orderId, 'بارنامه ۹۹۹');
+  assert.ok(shipped.ok);
+  if (!shipped.ok) return;
+  const delivered = svc.confirmDelivery(shipped.db, order.buyerId, orderId);
+  assert.ok(delivered.ok);
+  if (!delivered.ok) return;
+  let next = delivered.db;
+
+  const lowNoReason = svc.rateDeal(next, order.buyerId, orderId, { score: 1, comment: 'بد' });
+  assert.ok(!lowNoReason.ok, 'امتیاز ۱ بدون دلیل کافی باید رد شود');
+
+  const outOfRange = svc.rateDeal(next, order.buyerId, orderId, { score: 9, comment: '' });
+  assert.ok(!outOfRange.ok, 'امتیاز خارج از بازه ۱ تا ۵ باید رد شود');
+
+  const byBuyer = svc.rateDeal(next, order.buyerId, orderId, {
+    score: 5,
+    comment: 'تحویل سر وقت و مطابق شناسنامه فنی.',
+  });
+  assert.ok(byBuyer.ok);
+  if (!byBuyer.ok) return;
+  next = byBuyer.db;
+  assert.equal(byBuyer.data.toUserId, order.sellerId);
+
+  const twice = svc.rateDeal(next, order.buyerId, orderId, { score: 4, comment: '' });
+  assert.ok(!twice.ok, 'امتیاز دوم از همان کاربر باید رد شود');
+
+  const bySeller = svc.rateDeal(next, order.sellerId, orderId, { score: 4, comment: '' });
+  assert.ok(bySeller.ok, 'طرف مقابل باید بتواند امتیاز بدهد');
+  if (!bySeller.ok) return;
+
+  const summary = svc.ratingSummary(bySeller.db, order.sellerId);
+  assert.equal(summary.count, 1);
+  assert.equal(summary.average, 5);
 });
 
 /* ------------------- مدل اقتصادی: کارمزد و صرفه فروشنده ------------------- */

@@ -64,6 +64,8 @@ export const NewListing = () => {
   const [fireRetardant, setFireRetardant] = useState(false);
   const [pickedSwatch, setPickedSwatch] = useState<number[]>([0]);
   const [submitForReview, setSubmitForReview] = useState(true);
+  /** پله‌های تخفیف حجمی (SC-08) — هر پله به صورت متن ورودی نگه داشته می‌شود. */
+  const [tiers, setTiers] = useState<{ minQuantity: string; discountPercent: string }[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState(false);
 
@@ -168,6 +170,12 @@ export const NewListing = () => {
         specsTyped: typedSpecs,
         images,
         submitForReview,
+        volumeTiers: tiers
+          .filter((t) => t.minQuantity.trim() !== '' || t.discountPercent.trim() !== '')
+          .map((t) => ({
+            minQuantity: parseNum(t.minQuantity),
+            discountPercent: parseNum(t.discountPercent),
+          })),
       }),
     );
 
@@ -405,6 +413,90 @@ export const NewListing = () => {
               onChange={setNegotiable}
               hint="در پاسخ به درخواست خرید می‌توانید قیمت نهایی متفاوتی پیشنهاد کنید."
             />
+          </div>
+
+          {/* پله‌های تخفیف حجمی — SC-08 */}
+          <div className="mt-5 rounded-lg border border-line bg-raised p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="label-eyebrow">تخفیف حجمی (اختیاری)</p>
+                <p className="mt-1 text-[11.5px] leading-6 text-muted">
+                  از هر آستانه به بالا، همان درصد روی کل مقدار سفارش اعمال می‌شود. حداکثر سه پله؛
+                  آستانه‌ها باید از حداقل سفارش بزرگ‌تر و صعودی باشند.
+                </p>
+              </div>
+              {tiers.length < 3 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setTiers((p) => [...p, { minQuantity: '', discountPercent: '' }])}
+                >
+                  افزودن پله
+                </Button>
+              )}
+            </div>
+
+            {errors.volumeTiers && (
+              <p role="alert" className="mt-2 text-[12px] text-danger">
+                {errors.volumeTiers}
+              </p>
+            )}
+
+            {tiers.length > 0 && (
+              <ul className="mt-3 flex flex-col gap-3">
+                {tiers.map((t, i) => (
+                  <li key={i} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <Field
+                      label={`آستانه پله ${faNum(i + 1)}`}
+                      htmlFor={`tier-q-${i}`}
+                      error={errors[`tier_${i}_qty`]}
+                    >
+                      <Input
+                        id={`tier-q-${i}`}
+                        inputMode="numeric"
+                        value={t.minQuantity}
+                        invalid={!!errors[`tier_${i}_qty`]}
+                        onChange={(e) =>
+                          setTiers((p) =>
+                            p.map((x, idx) => (idx === i ? { ...x, minQuantity: e.target.value } : x)),
+                          )
+                        }
+                        placeholder="۴۰۰"
+                      />
+                    </Field>
+                    <Field
+                      label="درصد تخفیف"
+                      htmlFor={`tier-p-${i}`}
+                      error={errors[`tier_${i}_pct`]}
+                    >
+                      <Input
+                        id={`tier-p-${i}`}
+                        inputMode="numeric"
+                        value={t.discountPercent}
+                        invalid={!!errors[`tier_${i}_pct`]}
+                        onChange={(e) =>
+                          setTiers((p) =>
+                            p.map((x, idx) =>
+                              idx === i ? { ...x, discountPercent: e.target.value } : x,
+                            ),
+                          )
+                        }
+                        placeholder="۵"
+                      />
+                    </Field>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="danger"
+                      onClick={() => setTiers((p) => p.filter((_, idx) => idx !== i))}
+                    >
+                      حذف
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </section>
 

@@ -15,7 +15,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../src/App.tsx';
 import { StoreProvider } from '../src/lib/store/StoreProvider.tsx';
-import { buildSeedDatabase } from '../src/lib/store/seed.ts';
+import { buildSeedDatabase, SCHEMA_VERSION } from '../src/lib/store/seed.ts';
+import * as svc from '../src/lib/domain/services.ts';
 import type { DatabaseShape } from '../src/lib/domain/types.ts';
 import { blurField, click, exactButton, fill, hasText, mustButton, mustFind } from './support/dom-helpers.ts';
 
@@ -503,14 +504,14 @@ await test('UI-14', 'داده خراب در حافظه مرورگر، به جا�
   await mount('/mvp');
   const db = readDb();
   assert(db.listings?.length === 10, 'داده پایه بازسازی نشد');
-  assert(db.schemaVersion === 1, 'نسخه اسکیما درست ثبت نشد');
+  assert(db.schemaVersion === SCHEMA_VERSION, 'نسخه اسکیما درست ثبت نشد');
   assert(hasText('آگهی یافت شد'), 'بازارگاه پس از بازسازی داده رندر نشد');
   await unmount();
 
   // ناسازگاری نسخه اسکیما
   writeDb({ ...buildSeedDatabase(), schemaVersion: 99 } as DatabaseShape);
   await mount('/mvp');
-  assert(readDb().schemaVersion === 1, 'ناسازگاری نسخه اسکیما به بازسازی داده منتهی نشد');
+  assert(readDb().schemaVersion === SCHEMA_VERSION, 'ناسازگاری نسخه اسکیما به بازسازی داده منتهی نشد');
   await unmount();
 });
 
@@ -686,6 +687,148 @@ await test('UI-20', 'پیوند مستقیم به یک لوح و بازگشت ا
     !hasText('موجودی مازاد، فرصت یک معامله جدید'),
     'کلیک ریل پس از جابه‌جایی بین بخش‌ها به صفحه نخست هدایت شد',
   );
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-21 — تخفیف حجمی در صفحه آگهی و در درخواست ثبت‌شده (SC-08)                */
+/* ========================================================================== */
+
+await test('UI-21', 'تخفیف حجمی در پیش‌نمایش قیمت و در درخواست ثبت‌شده اعمال می‌شود', async () => {
+  seedWithSession('usr_buyer_1');
+  await mount('/mvp/listing/lst_2');
+  assert(hasText('تخفیف حجمی این آگهی'), 'جدول پله‌های تخفیف در صفحه آگهی دیده نشد');
+
+  // مقدار زیر آستانه نخست: بدون تخفیف
+  await interact(() => fill('req-qty', '۱۰۰'));
+  assert(!hasText('تخفیف حجمی ۴٪ اعمال شد'), 'زیر آستانه نباید تخفیفی اعلام شود');
+
+  // بالای آستانه دوم: تخفیف ۸ درصد
+  await interact(() => fill('req-qty', '۶۰۰'));
+  assert(hasText('تخفیف حجمی ۸٪ اعمال شد'), 'اعلام تخفیف حجمی در پیش‌نمایش دیده نشد');
+
+  await interact(() => fill('req-msg', 'برای سفارش مبلمان اداری، ۶۰۰ متر نیاز داریم.'));
+  await interact(() => click(mustButton('ثبت درخواست خرید')));
+
+  const db = readDb();
+  const created = db.purchaseRequests.find((r) => r.listingId === 'lst_2' && r.quantity === 600);
+  assert(!!created, 'درخواست خرید ثبت نشد');
+  const listing = db.listings.find((l) => l.id === 'lst_2')!;
+  assert(
+    created!.quotedUnitPrice === Math.round(listing.pricePerUnit * 0.92),
+    'قیمت ثبت‌شده در درخواست، تخفیف حجمی را اعمال نکرده است',
+  );
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-22 — اعلام نیاز خرید، پیشنهاد تأمین و پذیرش آن (SC-10)                   */
+/* ========================================================================== */
+
+await test('UI-22', 'جریان معکوس: پیشنهاد فروشنده به نیاز خریدار و پذیرش آن', async () => {
+  // فروشنده به اعلام نیاز باز داده پایه پیشنهاد می‌دهد
+  seedWithSession('usr_seller_1');
+  await mount('/mvp/sourcing');
+  assert(hasText('NEED-7701'), 'اعلام نیاز باز داده پایه در تابلو دیده نشد');
+
+  const listingSelect = [...document.querySelectorAll('select')].find((el) =>
+    el.id.startsWith('off-l-'),
+  );
+  assert(!!listingSelect, 'فرم پیشنهاد تأمین برای فروشنده باز نشد');
+  const needId = listingSelect!.id.replace('off-l-', '');
+  const option = [...listingSelect!.querySelectorAll('option')].find((o) => o.value !== '');
+  assert(!!option, 'آگهی منطبقی برای پیشنهاد دادن وجود ندارد');
+
+  await interact(() => {
+    const el = listingSelect!;
+    el.value = option!.value;
+    el.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await interact(() => fill(`off-q-${needId}`, '۲۰۰'));
+  await interact(() => fill(`off-p-${needId}`, '۳۹۰۰۰۰'));
+  await interact(() => click(mustButton('ثبت پیشنهاد تأمین')));
+
+  let db = readDb();
+  assert(db.supplyOffers.length === 1, 'پیشنهاد تأمین ثبت نشد');
+  assert(db.supplyOffers[0].status === 'pending', 'پیشنهاد تازه باید در انتظار بررسی باشد');
+  await unmount();
+
+  // خریدار همان پیشنهاد را می‌پذیرد
+  const stored = readDb();
+  writeDb({ ...stored, session: { userId: 'usr_buyer_1' } });
+  await mount('/mvp/sourcing');
+  assert(hasText('پذیرش این پیشنهاد'), 'پیشنهاد دریافتی برای خریدار نمایش داده نشد');
+  await interact(() => click(mustButton('پذیرش این پیشنهاد')));
+
+  db = readDb();
+  assert(db.supplyOffers[0].status === 'accepted', 'وضعیت پیشنهاد به پذیرفته‌شده تغییر نکرد');
+  const need = db.sourcingRequests.find((r) => r.id === 'need_seed_1')!;
+  assert(need.status === 'fulfilled', 'اعلام نیاز باید تأمین‌شده شود');
+  const req = db.purchaseRequests.find((r) => r.id === db.supplyOffers[0].purchaseRequestId);
+  assert(!!req && req.status === 'awaiting_buyer', 'درخواست خرید از پذیرش پیشنهاد ساخته نشد');
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-23 — ارسال، تأیید تحویل، امتیازدهی و پیش‌فاکتور (SC-09 و SC-11)          */
+/* ========================================================================== */
+
+await test('UI-23', 'ارسال و تحویل سفارش، امتیازدهی و صدور پیش‌فاکتور', async () => {
+  // چرخه کامل تا پرداخت موفق، با سرویس‌های دامنه ساخته می‌شود تا آزمون روی
+  // همان بخشی تمرکز کند که تازه افزوده شده است.
+  const base = buildSeedDatabase();
+  const listing = base.listings.find((l) => l.id === 'lst_4')!;
+  const req = svc.submitPurchaseRequest(base, 'usr_buyer_1', listing.id, {
+    quantity: listing.minOrderQuantity,
+    message: 'سفارش آزمون رابط کاربری',
+  });
+  assert(req.ok, 'ثبت درخواست ناموفق بود');
+  if (!req.ok) return;
+  const acc = svc.respondToRequest(req.db, listing.sellerId, req.data.id, {
+    kind: 'accept',
+    unitPrice: listing.pricePerUnit,
+    quantity: listing.minOrderQuantity,
+    note: '',
+  });
+  assert(acc.ok, 'پذیرش درخواست ناموفق بود');
+  if (!acc.ok) return;
+  const ord = svc.confirmOfferAndCreateOrder(acc.db, 'usr_buyer_1', req.data.id);
+  assert(ord.ok, 'ساخت سفارش ناموفق بود');
+  if (!ord.ok) return;
+  const paid = svc.settlePayment(ord.db, 'usr_buyer_1', ord.data.id, 'success');
+  assert(paid.ok, 'پرداخت ناموفق بود');
+  if (!paid.ok) return;
+
+  // فروشنده ارسال را ثبت می‌کند
+  writeDb({ ...paid.db, session: { userId: listing.sellerId } });
+  await mount('/mvp/seller/orders');
+  assert(hasText(ord.data.code), 'سفارش در صفحه فروشنده دیده نشد');
+  await interact(() => fill(`trk-${ord.data.id}`, 'بارنامه ۴۸۲۳۱ — باربری امین'));
+  await interact(() => click(mustButton('ثبت ارسال محموله')));
+  assert(readDb().orders[0].status === 'shipped', 'وضعیت سفارش به ارسال‌شده تغییر نکرد');
+  await unmount();
+
+  // خریدار دریافت را تأیید و امتیاز ثبت می‌کند
+  writeDb({ ...readDb(), session: { userId: 'usr_buyer_1' } });
+  await mount('/mvp/buyer/orders');
+  await interact(() => click(mustButton('تأیید دریافت محموله')));
+  assert(readDb().orders[0].status === 'delivered', 'تأیید تحویل ثبت نشد');
+  assert(hasText('امتیاز شما به فروشنده'), 'فرم امتیازدهی پس از تحویل نمایش داده نشد');
+  await interact(() => click(mustButton('ثبت امتیاز')));
+  assert(readDb().ratings.length === 1, 'امتیاز ثبت نشد');
+  await unmount();
+
+  // صدور پیش‌فاکتور
+  await mount(`/mvp/order/${ord.data.id}/proforma`);
+  assert(hasText('صدور پیش‌فاکتور'), 'صفحه صدور پیش‌فاکتور باز نشد');
+  await interact(() => click(mustButton('صدور پیش‌فاکتور')));
+  const after = readDb();
+  assert(after.proformas.length === 1, 'پیش‌فاکتور صادر نشد');
+  assert(
+    after.proformas[0].snapshot.subtotal === ord.data.totalAmount,
+    'مبلغ پیش‌فاکتور با سفارش یکی نیست',
+  );
+  assert(hasText('پیش‌فاکتور فروش'), 'سند پیش‌فاکتور نمایش داده نشد');
   await unmount();
 });
 

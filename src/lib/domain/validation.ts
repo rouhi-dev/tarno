@@ -3,7 +3,8 @@
  * هر تابع یک نتیجه ساختاریافته برمی‌گرداند؛ کامپوننت‌ها فقط آن را نمایش می‌دهند.
  */
 
-import type { FabricCategory, FabricListing, QualityGrade, SpecKey } from './types';
+import type { FabricCategory, FabricListing, QualityGrade, SpecKey, VolumeTier } from './types';
+import { MAX_DISCOUNT_PERCENT, MAX_VOLUME_TIERS, sortedTiers } from './pricing';
 
 export type FieldErrors = Record<string, string>;
 
@@ -34,7 +35,54 @@ export interface ListingDraftInput {
   negotiable: boolean;
   specs: Record<string, string | number | boolean | undefined>;
   imageCount: number;
+  /** پله‌های تخفیف حجمی — اختیاری؛ فهرست خالی یعنی قیمت ثابت. */
+  volumeTiers?: VolumeTier[];
 }
+
+/**
+ * اعتبارسنجی پله‌های تخفیف حجمی (SC-08).
+ *
+ * قواعد: حداکثر سه پله؛ آستانه هر پله میان حداقل سفارش و موجودی کل؛ درصد
+ * تخفیف میان ۱ تا ۴۰؛ آستانه‌ها یکتا و صعودی؛ و درصد تخفیف هم با افزایش
+ * آستانه صعودی — پله‌ای که حجم بیشتر را ارزان‌تر نکند، بی‌معناست.
+ */
+export const validateVolumeTiers = (
+  tiers: VolumeTier[],
+  bounds: { minOrderQuantity: number; totalQuantity: number },
+): ValidationResult => {
+  const errors: FieldErrors = {};
+  if (tiers.length === 0) return ok();
+  if (tiers.length > MAX_VOLUME_TIERS)
+    errors.volumeTiers = `حداکثر ${MAX_VOLUME_TIERS} پله تخفیف قابل تعریف است.`;
+
+  const sorted = sortedTiers(tiers);
+  sorted.forEach((t, i) => {
+    const key = `tier_${i}`;
+    if (!Number.isFinite(t.minQuantity) || t.minQuantity <= 0) {
+      errors[`${key}_qty`] = 'آستانه پله باید عددی مثبت باشد.';
+      return;
+    }
+    if (!Number.isFinite(t.discountPercent) || t.discountPercent <= 0) {
+      errors[`${key}_pct`] = 'درصد تخفیف باید بزرگ‌تر از صفر باشد.';
+      return;
+    }
+    if (t.discountPercent > MAX_DISCOUNT_PERCENT)
+      errors[`${key}_pct`] = `درصد تخفیف نمی‌تواند از ${MAX_DISCOUNT_PERCENT} بیشتر باشد.`;
+    if (Number.isFinite(bounds.minOrderQuantity) && t.minQuantity <= bounds.minOrderQuantity)
+      errors[`${key}_qty`] = 'آستانه پله باید بزرگ‌تر از حداقل سفارش باشد.';
+    if (Number.isFinite(bounds.totalQuantity) && t.minQuantity > bounds.totalQuantity)
+      errors[`${key}_qty`] = 'آستانه پله نمی‌تواند از موجودی کل بیشتر باشد.';
+    if (i > 0) {
+      const prev = sorted[i - 1];
+      if (t.minQuantity === prev.minQuantity)
+        errors[`${key}_qty`] = 'آستانه دو پله نمی‌تواند یکسان باشد.';
+      if (t.discountPercent <= prev.discountPercent)
+        errors[`${key}_pct`] = 'درصد تخفیف پله بالاتر باید از پله پیشین بیشتر باشد.';
+    }
+  });
+
+  return fail(errors);
+};
 
 export const SPEC_LABELS: Record<SpecKey, string> = {
   fiber: 'ترکیب الیاف',

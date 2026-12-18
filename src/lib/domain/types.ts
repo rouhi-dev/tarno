@@ -104,6 +104,12 @@ export interface FabricSpecs {
   rubCycles?: number;      // چرخه سایش مارتیندیل (پارچه مبلمان)
 }
 
+/** یک پله تخفیف حجمی: از این مقدار به بالا، این درصد تخفیف اعمال می‌شود. */
+export interface VolumeTier {
+  minQuantity: number;
+  discountPercent: number;
+}
+
 export interface FabricListing {
   id: ID;
   code: string;                 // شناسه انسانی: TRN-1042
@@ -123,6 +129,13 @@ export interface FabricListing {
   minOrderQuantity: number;
   pricePerUnit: number;         // ریال/تومان — واحد نمایش: تومان
   negotiable: boolean;
+
+  /**
+   * پله‌های تخفیف حجمی (SC-08). خالی یعنی قیمت واحد ثابت است.
+   * ترتیب صعودی بر حسب minQuantity و درصد تخفیف هم صعودی است؛ این دو قاعده
+   * در لایه اعتبارسنجی تضمین می‌شوند.
+   */
+  volumeTiers: VolumeTier[];
 
   qualityGrade: QualityGrade;
   defects: string;              // توصیف شفاف ایرادها؛ خالی = «بدون ایراد اعلام‌شده»
@@ -178,6 +191,8 @@ export interface PriceOffer {
 export type OrderStatus =
   | 'awaiting_payment'          // موجودی رزرو شده، منتظر پرداخت شبیه‌سازی‌شده
   | 'paid'                      // پرداخت موفق؛ موجودی به «فروخته‌شده» منتقل شد
+  | 'shipped'                   // فروشنده محموله را تحویل حمل‌کننده داده است
+  | 'delivered'                 // خریدار دریافت را تأیید کرده؛ چرخه معامله بسته شد
   | 'cancelled'                 // لغو/انصراف؛ رزرو آزاد شد
   | 'payment_failed';           // پرداخت ناموفق؛ رزرو آزاد شد
 
@@ -189,11 +204,109 @@ export interface Order {
   buyerId: ID;
   sellerId: ID;
   quantity: number;
+  /** قیمت واحد پیش از تخفیف حجمی */
+  listUnitPrice: number;
+  /** درصد تخفیف حجمی اعمال‌شده (۰ یعنی بدون تخفیف) */
+  volumeDiscountPercent: number;
+  /** قیمت واحد نهایی پس از تخفیف یا پس از توافق قیمت */
   unitPrice: number;
   totalAmount: number;
+  /** کارمزد پلکانی سامانه روی همین سفارش — محاسبه‌شده، نه دریافت‌شده */
+  platformFee: number;
   status: OrderStatus;
+  /** زمان ثبت ارسال و تحویل (SC-11) */
+  shippedAt: ISODate | null;
+  deliveredAt: ISODate | null;
   createdAt: ISODate;
   updatedAt: ISODate;
+}
+
+/* -------------------------------- پیش‌فاکتور ------------------------------- */
+
+/**
+ * پیش‌فاکتور (SC-09): سندی که یک بار برای هر سفارش صادر می‌شود و از آن پس
+ * تغییر نمی‌کند. مقادیر در لحظه صدور «منجمد» می‌شوند تا سند بعداً با تغییر
+ * آگهی یا کارمزد، بی‌اعتبار نشود.
+ */
+export interface Proforma {
+  id: ID;
+  code: string;                 // PRF-3301
+  orderId: ID;
+  issuedByUserId: ID;
+  issuedAt: ISODate;
+  /** عنوان و مشخصات فنی در لحظه صدور */
+  snapshot: {
+    listingCode: string;
+    listingTitle: string;
+    specsSummary: string;
+    sellerTitle: string;
+    buyerTitle: string;
+    quantity: number;
+    unit: 'meter' | 'kilogram';
+    listUnitPrice: number;
+    volumeDiscountPercent: number;
+    unitPrice: number;
+    subtotal: number;
+    platformFee: number;
+    total: number;
+  };
+  validUntil: ISODate;
+}
+
+/* ---------------------- اعلام نیاز خرید و پاسخ عرضه ---------------------- */
+
+export type SourcingRequestStatus = 'open' | 'fulfilled' | 'closed' | 'expired';
+
+/** اعلام نیاز خرید از سوی خریدار (SC-10) — جریان معکوس بازارگاه. */
+export interface SourcingRequest {
+  id: ID;
+  code: string;                 // NEED-7701
+  buyerId: ID;
+  categoryId: ID;
+  title: string;
+  quantity: number;
+  unit: 'meter' | 'kilogram';
+  /** سقف قیمت واحد مورد پذیرش خریدار */
+  maxUnitPrice: number;
+  minQualityGrade: QualityGrade;
+  specNotes: string;
+  deadline: ISODate;
+  status: SourcingRequestStatus;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
+export type SupplyOfferStatus = 'pending' | 'accepted' | 'declined' | 'withdrawn';
+
+/** پاسخ یک فروشنده به اعلام نیاز، با ارجاع به آگهی واقعی خودش. */
+export interface SupplyOffer {
+  id: ID;
+  code: string;                 // SUP-4401
+  sourcingRequestId: ID;
+  sellerId: ID;
+  listingId: ID;
+  quantity: number;
+  unitPrice: number;
+  note: string;
+  status: SupplyOfferStatus;
+  /** درخواست خریدی که از پذیرش این پیشنهاد ساخته شد */
+  purchaseRequestId: ID | null;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
+/* ------------------------------ امتیاز معامله ----------------------------- */
+
+/** امتیاز دوطرفه پس از تحویل (SC-11). */
+export interface DealRating {
+  id: ID;
+  orderId: ID;
+  byUserId: ID;
+  toUserId: ID;
+  byRole: 'buyer' | 'seller';
+  score: 1 | 2 | 3 | 4 | 5;
+  comment: string;
+  createdAt: ISODate;
 }
 
 export type PaymentStatus = 'initiated' | 'success' | 'failed';
@@ -299,6 +412,10 @@ export interface DatabaseShape {
   payments: Payment[];
   inventoryTransactions: InventoryTransaction[];
   orderHistory: OrderHistory[];
+  proformas: Proforma[];
+  sourcingRequests: SourcingRequest[];
+  supplyOffers: SupplyOffer[];
+  ratings: DealRating[];
   interviews: FieldInterview[];
   session: { userId: ID | null };
 }

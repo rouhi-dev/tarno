@@ -1,6 +1,12 @@
 /** ماشین‌های وضعیت سامانه — تنها مرجع مجاز بودن یک گذار. */
 
-import type { ListingStatus, OrderStatus, PurchaseRequestStatus } from './types';
+import type {
+  ListingStatus,
+  OrderStatus,
+  PurchaseRequestStatus,
+  SourcingRequestStatus,
+  SupplyOfferStatus,
+} from './types';
 
 export const LISTING_TRANSITIONS: Record<ListingStatus, ListingStatus[]> = {
   draft: ['pending'],
@@ -22,7 +28,9 @@ export const REQUEST_TRANSITIONS: Record<PurchaseRequestStatus, PurchaseRequestS
 export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   awaiting_payment: ['paid', 'payment_failed', 'cancelled'],
   payment_failed: [], // رزرو آزاد شده است؛ خریدار باید درخواست جدید ثبت کند
-  paid: [],
+  paid: ['shipped'],
+  shipped: ['delivered'],
+  delivered: [], // چرخه بسته است؛ فقط امتیازدهی باقی می‌ماند
   cancelled: [],
 };
 
@@ -51,7 +59,32 @@ export const REQUEST_STATUS_LABEL: Record<PurchaseRequestStatus, string> = {
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   awaiting_payment: 'در انتظار پرداخت',
-  paid: 'پرداخت‌شده',
+  paid: 'پرداخت‌شده — در انتظار ارسال',
+  shipped: 'ارسال‌شده',
+  delivered: 'تحویل‌شده',
   cancelled: 'لغوشده',
   payment_failed: 'پرداخت ناموفق',
+};
+
+/* ------------------------- اعلام نیاز و پاسخ عرضه ------------------------- */
+
+export const SOURCING_TRANSITIONS: Record<SourcingRequestStatus, SourcingRequestStatus[]> = {
+  open: ['fulfilled', 'closed', 'expired'],
+  fulfilled: [],
+  closed: [],
+  expired: ['closed'],
+};
+
+export const SOURCING_STATUS_LABEL: Record<SourcingRequestStatus, string> = {
+  open: 'باز — در انتظار پیشنهاد',
+  fulfilled: 'تأمین‌شده',
+  closed: 'بسته‌شده',
+  expired: 'مهلت گذشته',
+};
+
+export const SUPPLY_OFFER_STATUS_LABEL: Record<SupplyOfferStatus, string> = {
+  pending: 'در انتظار بررسی خریدار',
+  accepted: 'پذیرفته‌شده',
+  declined: 'ردشده',
+  withdrawn: 'پس‌گرفته‌شده',
 };

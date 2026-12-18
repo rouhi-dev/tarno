@@ -64,6 +64,8 @@ const ROUTES = [
   '/mvp/seller/requests',
   '/mvp/buyer/requests',
   '/mvp/buyer/orders',
+  '/mvp/seller/orders',
+  '/mvp/sourcing',
   '/mvp/admin',
   '/mvp/unknown-path',
 ];
@@ -107,12 +109,25 @@ for (const route of ROUTES) render(route, route);
 
 console.log('\n— با نقش فروشنده');
 setSession('usr_seller_1');
-for (const route of ['/mvp/seller', '/mvp/seller/new', '/mvp/seller/requests', '/mvp/listing/lst_1'])
+for (const route of [
+  '/mvp/seller',
+  '/mvp/seller/new',
+  '/mvp/seller/requests',
+  '/mvp/seller/orders',
+  '/mvp/sourcing',
+  '/mvp/listing/lst_1',
+])
   render(route, `${route} (فروشنده)`);
 
 console.log('\n— با نقش خریدار');
 setSession('usr_buyer_1');
-for (const route of ['/mvp', '/mvp/buyer/requests', '/mvp/buyer/orders', '/mvp/listing/lst_1'])
+for (const route of [
+  '/mvp',
+  '/mvp/buyer/requests',
+  '/mvp/buyer/orders',
+  '/mvp/sourcing',
+  '/mvp/listing/lst_1',
+])
   render(route, `${route} (خریدار)`);
 
 console.log('\n— با نقش مدیر سامانه');
