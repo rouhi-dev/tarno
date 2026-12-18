@@ -17,7 +17,7 @@ export const SellerDashboard = () => {
     return (
       <Note kind="warn" title="دسترسی محدود">
         این صفحه تنها برای نقش فروشنده در دسترس است.{' '}
-        <Link to="/mvp/login" className="text-indigo-700 underline">
+        <Link to="/mvp/login" className="text-pine-700 underline">
           ورود با حساب فروشنده
         </Link>
       </Note>
@@ -59,7 +59,7 @@ export const SellerDashboard = () => {
 
         <div className="grid gap-5 sm:grid-cols-3 lg:grid-cols-6">
           <Stat label="آگهی ثبت‌شده" value={faNum(stats.listingCount)} />
-          <Stat label="آگهی فعال" value={faNum(stats.activeCount)} tone="indigo" />
+          <Stat label="آگهی فعال" value={faNum(stats.activeCount)} tone="pine" />
           <Stat label="موجودی قابل عرضه" value={faNum(stats.available)} sub="متر/کیلوگرم" />
           <Stat label="رزروشده" value={faNum(stats.reserved)} tone="warn" />
           <Stat label="فروخته‌شده" value={faNum(stats.sold)} tone="ok" />
@@ -70,7 +70,7 @@ export const SellerDashboard = () => {
       {openRequests.length > 0 && (
         <Note kind="info" title={`${faNum(openRequests.length)} درخواست خرید در انتظار پاسخ شما`}>
           تا زمانی که به درخواست‌ها پاسخ ندهید، موجودی رزرو نمی‌شود و معامله پیش نمی‌رود.{' '}
-          <Link to="/mvp/seller/requests" className="font-medium text-indigo-700 underline">
+          <Link to="/mvp/seller/requests" className="font-medium text-pine-700 underline">
             بررسی درخواست‌ها
           </Link>
         </Note>
@@ -108,7 +108,7 @@ export const SellerDashboard = () => {
                         </div>
                         <Link
                           to={`/mvp/listing/${l.id}`}
-                          className="text-[14px] font-semibold text-ink hover:text-indigo-700"
+                          className="text-[14px] font-semibold text-ink hover:text-pine-700"
                         >
                           {l.title}
                         </Link>

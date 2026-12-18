@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 /* ============================================================================
-   سیستم طراحی تارنو — پالت «رنگ‌خانه»: نیل (ایندیگو) + روناس روی زمینه پارچه خام
+   سیستم طراحی تارنو — پالت برند: سبز کاج نشان تارنو + خاک‌رس گره‌های موتیف،
+   روی زمینه نخ خام. مقادیر مستقیماً از فایل نشان برند نمونه‌برداری شده‌اند.
    همه رنگ‌ها فقط در این بلوک تعریف می‌شوند و بقیه کد از نقش‌ها استفاده می‌کند.
    ========================================================================== */
 :root {
@@ -13,19 +14,19 @@
   --text-body: #2c3542;
   --text-muted: #67707d;
 
-  --ground: #eff1ec;          /* زمینه صفحه: نخ خام */
+  --ground: #f1f1ec;          /* زمینه صفحه: نخ خام — هم‌رنگ پس‌زمینه نشان */
   --surface: #ffffff;
   --surface-raised: #f7f8f5;
   --line: #dfe2da;
   --line-strong: #c6cabf;
 
-  --indigo-900: #152a47;      /* نیل تیره */
-  --indigo-700: #22436f;
-  --indigo-500: #35649e;
-  --indigo-100: #e3eaf4;
+  --pine-900: #0d3a37;      /* سبز کاج تیره — عمق برند */
+  --pine-700: #14544f;      /* رنگ اصلی برند (نمونه‌برداری از نشان) */
+  --pine-500: #2a7a72;
+  --pine-100: #dfece9;
 
-  --madder-600: #a8402f;      /* روناس */
-  --madder-100: #f6e4e0;
+  --clay-600: #a85a3c;      /* خاک‌رس گره‌های موتیف */
+  --clay-100: #f6e6dc;
 
   --ok: #1f6f4a;
   --warn: #9a6400;
@@ -57,13 +58,13 @@
     --line: #2c3540;
     --line-strong: #3d4854;
 
-    --indigo-900: #cddcf1;
-    --indigo-700: #8fb4e2;
-    --indigo-500: #6f9cd4;
-    --indigo-100: #1d2c3f;
+    --pine-900: #cfe7e0;
+    --pine-700: #8fc7bc;
+    --pine-500: #6fb0a4;
+    --pine-100: #16302e;
 
-    --madder-600: #e08573;
-    --madder-100: #35211d;
+    --clay-600: #e09a76;
+    --clay-100: #33211a;
 
     --ok: #5cc48d;
     --warn: #e0a734;
@@ -94,13 +95,13 @@
   --line: #2c3540;
   --line-strong: #3d4854;
 
-  --indigo-900: #cddcf1;
-  --indigo-700: #8fb4e2;
-  --indigo-500: #6f9cd4;
-  --indigo-100: #1d2c3f;
+  --pine-900: #cfe7e0;
+  --pine-700: #8fc7bc;
+  --pine-500: #6fb0a4;
+  --pine-100: #16302e;
 
-  --madder-600: #e08573;
-  --madder-100: #35211d;
+  --clay-600: #e09a76;
+  --clay-100: #33211a;
 
   --ok: #5cc48d;
   --warn: #e0a734;
@@ -143,13 +144,13 @@ h4 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--indigo-500);
+  outline: 2px solid var(--pine-500);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
 ::selection {
-  background: var(--indigo-100);
+  background: var(--pine-100);
   color: var(--ink);
 }
 
@@ -193,4 +194,26 @@ h4 {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ------------------------------------------------------------------------
+   نشان برند — انتخاب نسخه روشن/تیره دقیقاً با همان شرط توکن‌های رنگ.
+   ---------------------------------------------------------------------- */
+.brand-art {
+  display: block;
+  object-fit: contain;
+}
+.brand-art--dark { display: none; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .brand-art--light { display: none; }
+  :root:not([data-theme='light']) .brand-art--dark { display: block; }
+}
+
+:root[data-theme='dark'] .brand-art--light { display: none; }
+:root[data-theme='dark'] .brand-art--dark { display: block; }
+
+@media print {
+  .brand-art--light { display: block !important; }
+  .brand-art--dark { display: none !important; }
 }

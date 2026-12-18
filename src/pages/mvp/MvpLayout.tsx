@@ -14,7 +14,7 @@ import { faNum } from '../../lib/format';
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cx(
     'rounded-lg px-3 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap',
-    isActive ? 'bg-indigo-900 text-white' : 'bg-surface text-body border border-line hover:bg-raised',
+    isActive ? 'bg-pine-900 text-white' : 'bg-surface text-body border border-line hover:bg-raised',
   );
 
 export const MvpLayout = () => {
@@ -42,7 +42,7 @@ export const MvpLayout = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {currentUser ? (
-              <Badge tone="indigo">
+              <Badge tone="pine">
                 نقش فعال:{' '}
                 {currentUser.role === 'seller'
                   ? 'فروشنده'
@@ -152,7 +152,7 @@ export const MvpLayout = () => {
           <Note kind="info" title="برای اجرای سناریوها وارد شوید">
             مرور بازارگاه بدون ورود ممکن است، اما ثبت آگهی، درخواست خرید و پرداخت نیازمند حساب
             است.{' '}
-            <Link to="/mvp/login" className="font-medium text-indigo-700 underline">
+            <Link to="/mvp/login" className="font-medium text-pine-700 underline">
               ورود با حساب‌های دمو
             </Link>
           </Note>

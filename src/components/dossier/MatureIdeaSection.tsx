@@ -16,7 +16,7 @@ const TONE_LABEL = {
 
 const TONE_BADGE = {
   positive: 'ok',
-  conditional: 'indigo',
+  conditional: 'pine',
   cautious: 'warn',
 } as const;
 
@@ -39,7 +39,7 @@ export const MatureIdeaSection = () => {
               <article
                 className={cx(
                   'overflow-hidden rounded-card border bg-surface transition-colors',
-                  open ? 'border-indigo-700/45' : 'border-line hover:border-line-strong',
+                  open ? 'border-pine-700/45' : 'border-line hover:border-line-strong',
                 )}
               >
                 <button
@@ -51,7 +51,7 @@ export const MatureIdeaSection = () => {
                   <span
                     className={cx(
                       'num mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[14px] font-bold',
-                      open ? 'bg-indigo-900 text-white' : 'bg-raised text-indigo-700',
+                      open ? 'bg-pine-900 text-white' : 'bg-raised text-pine-700',
                     )}
                   >
                     {faNum(a.index)}
@@ -69,7 +69,7 @@ export const MatureIdeaSection = () => {
                         </span>
                       ))}
                     </span>
-                    <span className="mt-2 block max-w-reading text-[13px] font-medium leading-7 text-madder-600">
+                    <span className="mt-2 block max-w-reading text-[13px] font-medium leading-7 text-clay-600">
                       {a.verdict}
                     </span>
                   </span>
@@ -84,7 +84,7 @@ export const MatureIdeaSection = () => {
                     <ol className="mb-5 flex flex-col gap-2.5">
                       {a.reasoning.map((r, i) => (
                         <li key={i} className="flex gap-3 text-[13px] leading-8 text-body">
-                          <span className="num shrink-0 font-semibold text-indigo-500">
+                          <span className="num shrink-0 font-semibold text-pine-500">
                             {faNum(i + 1)}
                           </span>
                           <span className="max-w-[78ch]">{r}</span>
@@ -96,7 +96,7 @@ export const MatureIdeaSection = () => {
                       {[
                         { title: 'آنچه می‌دانیم', items: a.known, tone: 'ok' as const },
                         { title: 'آنچه فرض کرده‌ایم', items: a.assumed, tone: 'warn' as const },
-                        { title: 'آنچه باید اعتبارسنجی شود', items: a.toValidate, tone: 'indigo' as const },
+                        { title: 'آنچه باید اعتبارسنجی شود', items: a.toValidate, tone: 'pine' as const },
                       ].map((col) => (
                         <div
                           key={col.title}
@@ -106,7 +106,7 @@ export const MatureIdeaSection = () => {
                               ? 'border-ok/30 bg-[color-mix(in_srgb,var(--ok)_6%,transparent)]'
                               : col.tone === 'warn'
                                 ? 'border-warn/30 bg-[color-mix(in_srgb,var(--warn)_7%,transparent)]'
-                                : 'border-indigo-700/25 bg-indigo-100',
+                                : 'border-pine-700/25 bg-pine-100',
                           )}
                         >
                           <p className="text-[12.5px] font-semibold text-ink">{col.title}</p>

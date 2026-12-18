@@ -248,7 +248,7 @@ export const Marketplace = () => {
                     className={cx(
                       'num rounded-lg border px-3 py-1.5 text-[12.5px] transition-colors',
                       filter.grades.includes(g)
-                        ? 'border-indigo-700 bg-indigo-100 text-indigo-900'
+                        ? 'border-pine-700 bg-pine-100 text-pine-900'
                         : 'border-line-strong bg-surface text-body hover:bg-raised',
                     )}
                   >

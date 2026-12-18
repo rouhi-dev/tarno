@@ -81,7 +81,7 @@ export const ListingCard = ({
         <h3 className="text-[14.5px] font-semibold leading-7 text-ink">{listing.title}</h3>
 
         <div className="flex flex-wrap gap-1.5">
-          <Badge tone="indigo">{categoryTitle}</Badge>
+          <Badge tone="pine">{categoryTitle}</Badge>
           <GradeBadge grade={listing.qualityGrade} />
           {listing.negotiable && <Badge tone="outline">قابل مذاکره</Badge>}
         </div>
@@ -104,7 +104,7 @@ export const ListingCard = ({
             </p>
           </div>
           <div className="text-end">
-            <p className="num text-[13px] font-semibold text-indigo-700">
+            <p className="num text-[13px] font-semibold text-pine-700">
               {qty(listing.availableQuantity, listing.unit)}
             </p>
             <p className="text-[11px] text-muted">قابل عرضه</p>

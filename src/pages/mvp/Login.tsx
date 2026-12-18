@@ -103,7 +103,7 @@ export const Login = () => {
                 <span className="num text-[13px] font-medium text-ink" dir="ltr">
                   {d.email}
                 </span>
-                <Badge tone={d.role === 'مدیر سامانه' ? 'madder' : 'indigo'}>{d.role}</Badge>
+                <Badge tone={d.role === 'مدیر سامانه' ? 'clay' : 'pine'}>{d.role}</Badge>
               </div>
               <p className="mt-1 text-[12px] text-muted">{d.desc}</p>
             </div>

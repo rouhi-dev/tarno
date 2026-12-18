@@ -27,7 +27,7 @@ const SeverityDots = ({ value }: { value: number }) => (
       <span
         key={i}
         aria-hidden
-        className={cx('h-1.5 w-3 rounded-sm', i <= value ? 'bg-madder-600' : 'bg-line')}
+        className={cx('h-1.5 w-3 rounded-sm', i <= value ? 'bg-clay-600' : 'bg-line')}
       />
     ))}
   </span>
@@ -49,7 +49,7 @@ export const JourneySection = () => {
     >
       <Reveal>
         <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Badge tone="madder">وضع موجود (As-Is)</Badge>
+          <Badge tone="clay">وضع موجود (As-Is)</Badge>
           <Badge tone="outline">سفر خریدار</Badge>
           <Badge tone="outline">{faNum(JOURNEY.length)} مرحله</Badge>
           <span className="num text-[12.5px] text-muted">
@@ -86,14 +86,14 @@ export const JourneySection = () => {
                 className={cx(
                   'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-start transition-colors',
                   isActive
-                    ? 'border-indigo-700 bg-indigo-100'
+                    ? 'border-pine-700 bg-pine-100'
                     : 'border-line bg-surface hover:border-line-strong',
                 )}
               >
                 <span
                   className={cx(
                     'num flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[12px] font-bold',
-                    isActive ? 'bg-indigo-900 text-white' : 'bg-raised text-muted',
+                    isActive ? 'bg-pine-900 text-white' : 'bg-raised text-muted',
                   )}
                 >
                   {faNum(s.index)}
@@ -102,7 +102,7 @@ export const JourneySection = () => {
                   <span className="block text-[13px] font-medium text-ink">{s.title}</span>
                   <span className="mt-1 flex items-center gap-2">
                     <SeverityDots value={s.severity} />
-                    {critical && <span className="text-[10.5px] text-madder-600">گلوگاه</span>}
+                    {critical && <span className="text-[10.5px] text-clay-600">گلوگاه</span>}
                   </span>
                 </span>
               </button>
@@ -137,7 +137,7 @@ export const JourneySection = () => {
                 <ul className="flex flex-col gap-1.5">
                   {active.actions.map((a, i) => (
                     <li key={i} className="flex gap-2 text-[12.5px] leading-7 text-body">
-                      <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                      <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-pine-500" />
                       {a}
                     </li>
                   ))}
@@ -167,18 +167,18 @@ export const JourneySection = () => {
             </div>
 
             <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
-              <div className="rounded-lg border border-madder-600/25 bg-madder-100 p-3.5">
+              <div className="rounded-lg border border-clay-600/25 bg-clay-100 p-3.5">
                 <p className="label-eyebrow mb-2">نقاط درد و فعالیت‌های بی‌بازده</p>
                 <ul className="flex flex-col gap-2">
                   {active.painPoints.map((p, i) => (
                     <li key={i} className="flex gap-2 text-[12.5px] leading-7 text-body">
-                      <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-madder-600" />
+                      <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-clay-600" />
                       {p}
                     </li>
                   ))}
                 </ul>
               </div>
-              <div className="rounded-lg border border-indigo-700/25 bg-indigo-100 p-3.5">
+              <div className="rounded-lg border border-pine-700/25 bg-pine-100 p-3.5">
                 <p className="label-eyebrow mb-2">فرصت بهبود با تارنو</p>
                 <p className="text-[12.5px] leading-7 text-body">{active.opportunity}</p>
               </div>

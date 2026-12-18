@@ -22,7 +22,7 @@ import { faAgo, faNum, parseNum, qty, toman } from '../../lib/format';
 
 const STATUS_TONE = {
   pending: 'warn',
-  awaiting_buyer: 'indigo',
+  awaiting_buyer: 'pine',
   converted: 'ok',
   rejected: 'danger',
   withdrawn: 'neutral',
@@ -41,7 +41,7 @@ export const SellerRequests = () => {
     return (
       <Note kind="warn" title="دسترسی محدود">
         این صفحه تنها برای نقش فروشنده در دسترس است.{' '}
-        <Link to="/mvp/login" className="text-indigo-700 underline">
+        <Link to="/mvp/login" className="text-pine-700 underline">
           ورود با حساب فروشنده
         </Link>
       </Note>
@@ -146,7 +146,7 @@ export const SellerRequests = () => {
                       </div>
                       <Link
                         to={`/mvp/listing/${r.listingId}`}
-                        className="text-[14px] font-semibold text-ink hover:text-indigo-700"
+                        className="text-[14px] font-semibold text-ink hover:text-pine-700"
                       >
                         {listing?.title ?? '—'}
                       </Link>
@@ -163,7 +163,7 @@ export const SellerRequests = () => {
                         <p className="mt-2 text-[12px] text-danger">دلیل رد: {r.rejectionReason}</p>
                       )}
                       {offer && (
-                        <p className="num mt-2 text-[12px] text-indigo-700">
+                        <p className="num mt-2 text-[12px] text-pine-700">
                           پیشنهاد ثبت‌شده: {faNum(offer.quantity)} واحد × {toman(offer.unitPrice)} ={' '}
                           {toman(offer.quantity * offer.unitPrice)}
                         </p>
@@ -248,7 +248,7 @@ export const SellerRequests = () => {
                         </Field>
                       </div>
                       {Number.isFinite(parseNum(price)) && Number.isFinite(parseNum(quantity)) && (
-                        <p className="num mt-2 text-[12.5px] text-indigo-700">
+                        <p className="num mt-2 text-[12.5px] text-pine-700">
                           مبلغ کل پیشنهاد: {toman(parseNum(price) * parseNum(quantity))}
                         </p>
                       )}

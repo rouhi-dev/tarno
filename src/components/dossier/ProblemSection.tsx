@@ -14,9 +14,9 @@ import { Badge, Button, Note, cx } from '../ui/primitives';
 import { Reveal, RevealGroup, RevealItem } from '../ui/motion';
 import { faNum } from '../../lib/format';
 
-const EVIDENCE_TONE: Record<EvidenceLevel, 'ok' | 'indigo' | 'warn' | 'outline'> = {
+const EVIDENCE_TONE: Record<EvidenceLevel, 'ok' | 'pine' | 'warn' | 'outline'> = {
   observation: 'ok',
-  hypothesis: 'indigo',
+  hypothesis: 'pine',
   assumption: 'warn',
   logical: 'outline',
 };
@@ -71,7 +71,7 @@ export const ProblemSection = () => {
             className={cx(
               'rounded-lg border px-3 py-1 text-[12.5px] transition-colors',
               filter === key
-                ? 'border-indigo-700 bg-indigo-100 text-indigo-900'
+                ? 'border-pine-700 bg-pine-100 text-pine-900'
                 : 'border-line bg-surface text-body hover:bg-raised',
             )}
           >
@@ -89,7 +89,7 @@ export const ProblemSection = () => {
               <article
                 className={cx(
                   'overflow-hidden rounded-card border transition-colors',
-                  open ? 'border-indigo-700/40 bg-surface' : 'border-line bg-surface hover:border-line-strong',
+                  open ? 'border-pine-700/40 bg-surface' : 'border-line bg-surface hover:border-line-strong',
                 )}
               >
                 <button
@@ -102,7 +102,7 @@ export const ProblemSection = () => {
                     aria-hidden
                     className={cx(
                       'mt-1 h-2 w-2 shrink-0 rounded-full',
-                      open ? 'bg-madder-600' : 'bg-line-strong',
+                      open ? 'bg-clay-600' : 'bg-line-strong',
                     )}
                   />
                   <span className="flex-1">
@@ -129,7 +129,7 @@ export const ProblemSection = () => {
                       <p className="label-eyebrow mb-1.5">پاسخ تارنو</p>
                       <p className="text-[12.5px] leading-7 text-body">{f.response}</p>
                       {f.mvpAnchor ? (
-                        <p className="mt-2.5 border-t border-line pt-2 text-[11.5px] text-indigo-700">
+                        <p className="mt-2.5 border-t border-line pt-2 text-[11.5px] text-pine-700">
                           ردپا در MVP: {f.mvpAnchor}
                         </p>
                       ) : (
@@ -156,7 +156,7 @@ export const ProblemSection = () => {
         {CONSEQUENCES.map((c) => (
           <RevealItem key={c.id} className="h-full">
             <div className="flex h-full flex-col gap-2 rounded-card border border-line bg-surface p-4">
-              <Badge tone={c.side === 'بازار' ? 'outline' : c.side === 'فروشنده' ? 'madder' : 'indigo'}>
+              <Badge tone={c.side === 'بازار' ? 'outline' : c.side === 'فروشنده' ? 'clay' : 'pine'}>
                 {c.side}
               </Badge>
               <p className="text-[13.5px] font-semibold text-ink">{c.title}</p>
@@ -173,7 +173,7 @@ export const ProblemSection = () => {
             <ol className="flex flex-col gap-3">
               {WHY_SPECIALIZED.map((w, i) => (
                 <li key={i} className="flex gap-3 text-[12.5px] leading-7 text-body">
-                  <span className="num shrink-0 font-bold text-indigo-700">{faNum(i + 1)}.</span>
+                  <span className="num shrink-0 font-bold text-pine-700">{faNum(i + 1)}.</span>
                   <span>{w}</span>
                 </li>
               ))}

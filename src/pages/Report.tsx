@@ -187,7 +187,7 @@ export const Report = () => {
       {/* خلاصه آزمون */}
       <Reveal>
         <div className="mt-7 grid gap-5 rounded-card border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-4">
-          <Stat label="سناریوی پیاده‌شده" value={faNum(SCENARIOS.length)} tone="indigo" />
+          <Stat label="سناریوی پیاده‌شده" value={faNum(SCENARIOS.length)} tone="pine" />
           <Stat label="مورد آزمون" value={faNum(TEST_CASES.length)} />
           <Stat
             label="آزمون خودکار موفق"
@@ -208,7 +208,7 @@ export const Report = () => {
             onClick={() => setTab(t.key)}
             className={cx(
               'rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium transition-colors',
-              tab === t.key ? 'bg-indigo-900 text-white' : 'border border-line bg-surface text-body hover:bg-raised',
+              tab === t.key ? 'bg-pine-900 text-white' : 'border border-line bg-surface text-body hover:bg-raised',
             )}
           >
             {t.label}
@@ -224,7 +224,7 @@ export const Report = () => {
             return (
               <article
                 key={s.id}
-                className={cx('rounded-card border bg-surface', open ? 'border-indigo-700/45' : 'border-line')}
+                className={cx('rounded-card border bg-surface', open ? 'border-pine-700/45' : 'border-line')}
               >
                 <button
                   type="button"
@@ -232,12 +232,12 @@ export const Report = () => {
                   aria-expanded={open}
                   className="flex w-full flex-wrap items-center gap-3 px-4 py-3.5 text-start"
                 >
-                  <span className="num rounded bg-indigo-900 px-2 py-0.5 text-[11.5px] font-bold text-white">
+                  <span className="num rounded bg-pine-900 px-2 py-0.5 text-[11.5px] font-bold text-white">
                     {s.id}
                   </span>
                   <span className="text-[14.5px] font-semibold text-ink">{s.title}</span>
                   <Badge tone="outline">{s.role}</Badge>
-                  {s.isBaseline && <Badge tone="madder">سناریوی پایه فاز ۱</Badge>}
+                  {s.isBaseline && <Badge tone="clay">سناریوی پایه فاز ۱</Badge>}
                   <span aria-hidden className="ms-auto text-[16px] text-muted">
                     {open ? '−' : '+'}
                   </span>
@@ -266,7 +266,7 @@ export const Report = () => {
                           <ol className="flex flex-col gap-1.5">
                             {s.mainFlow.map((f, i) => (
                               <li key={i} className="flex gap-2 text-[12.5px] leading-7 text-body">
-                                <span className="num shrink-0 font-semibold text-indigo-700">
+                                <span className="num shrink-0 font-semibold text-pine-700">
                                   {faNum(i + 1)}.
                                 </span>
                                 {f}
@@ -310,7 +310,7 @@ export const Report = () => {
                             {s.sourceRef}
                           </p>
                           <p className="label-eyebrow mb-1.5 mt-3">مسیر آزمون در سامانه</p>
-                          <p className="text-[12px] leading-6 text-indigo-700">{s.testPath}</p>
+                          <p className="text-[12px] leading-6 text-pine-700">{s.testPath}</p>
                         </div>
                       </div>
                     </div>
@@ -365,7 +365,7 @@ export const Report = () => {
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="rounded-card border border-line bg-surface p-5">
               <h3 className="mb-3 text-[15px] font-bold text-ink">ناوردای یکپارچگی موجودی</h3>
-              <p className="num rounded-lg border border-indigo-700/30 bg-indigo-100 p-3 text-center text-[13px] font-bold text-indigo-900">
+              <p className="num rounded-lg border border-pine-700/30 bg-pine-100 p-3 text-center text-[13px] font-bold text-pine-900">
                 totalQuantity = availableQuantity + reservedQuantity + soldQuantity
               </p>
               <ul className="mt-3 flex flex-col gap-2 text-[12.5px] leading-7 text-body">
@@ -389,7 +389,7 @@ export const Report = () => {
                   { layer: 'components + pages', desc: 'فقط نمایش و تعامل؛ هیچ قاعده کسب‌وکاری در این لایه نیست' },
                 ].map((l) => (
                   <li key={l.layer} className="flex gap-3">
-                    <span dir="ltr" className="shrink-0 rounded bg-raised px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                    <span dir="ltr" className="shrink-0 rounded bg-raised px-2 py-0.5 text-[11px] font-medium text-pine-700">
                       {l.layer}
                     </span>
                     <span className="text-body">{l.desc}</span>
@@ -436,7 +436,7 @@ export const Report = () => {
                     </td>
                     <td className="p-3 text-[11.5px] leading-6 text-body">{t.expected}</td>
                     <td className="p-3">
-                      <Badge tone={t.method === 'automated' ? 'indigo' : 'outline'}>
+                      <Badge tone={t.method === 'automated' ? 'pine' : 'outline'}>
                         {t.method === 'automated' ? 'خودکار' : 'دستی'}
                       </Badge>
                     </td>
@@ -462,7 +462,7 @@ export const Report = () => {
                 {g.items.map((it) => (
                   <li key={it.req} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
                     <span className="min-w-[240px] flex-1 text-[13px] leading-7 text-body">{it.req}</span>
-                    <span className="text-[12px] text-indigo-700">{it.where}</span>
+                    <span className="text-[12px] text-pine-700">{it.where}</span>
                     <Badge tone={STATUS_BADGE[it.status as keyof typeof STATUS_BADGE].tone}>
                       {STATUS_BADGE[it.status as keyof typeof STATUS_BADGE].label}
                     </Badge>

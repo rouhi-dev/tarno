@@ -10,7 +10,7 @@ import { faAgo, faNum, qty, toman } from '../../lib/format';
 
 const STATUS_TONE = {
   pending: 'warn',
-  awaiting_buyer: 'indigo',
+  awaiting_buyer: 'pine',
   converted: 'ok',
   rejected: 'danger',
   withdrawn: 'neutral',
@@ -24,7 +24,7 @@ export const BuyerRequests = () => {
     return (
       <Note kind="warn" title="دسترسی محدود">
         این صفحه تنها برای نقش خریدار در دسترس است.{' '}
-        <Link to="/mvp/login" className="text-indigo-700 underline">
+        <Link to="/mvp/login" className="text-pine-700 underline">
           ورود با حساب خریدار
         </Link>
       </Note>
@@ -91,7 +91,7 @@ export const BuyerRequests = () => {
                 <article
                   className={cx(
                     'rounded-card border bg-surface p-4',
-                    r.status === 'awaiting_buyer' ? 'border-indigo-700/45' : 'border-line',
+                    r.status === 'awaiting_buyer' ? 'border-pine-700/45' : 'border-line',
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -103,7 +103,7 @@ export const BuyerRequests = () => {
                       </div>
                       <Link
                         to={`/mvp/listing/${r.listingId}`}
-                        className="text-[14px] font-semibold text-ink hover:text-indigo-700"
+                        className="text-[14px] font-semibold text-ink hover:text-pine-700"
                       >
                         {listing?.title ?? '—'}
                       </Link>
@@ -112,13 +112,13 @@ export const BuyerRequests = () => {
                       </p>
 
                       {r.status === 'rejected' && r.rejectionReason && (
-                        <div className="mt-2 rounded-lg border border-danger/35 bg-madder-100 px-3 py-2">
+                        <div className="mt-2 rounded-lg border border-danger/35 bg-clay-100 px-3 py-2">
                           <p className="text-[12px] text-danger">دلیل رد فروشنده: {r.rejectionReason}</p>
                         </div>
                       )}
 
                       {offer && r.status === 'awaiting_buyer' && (
-                        <div className="mt-3 rounded-lg border border-indigo-700/30 bg-indigo-100 p-3">
+                        <div className="mt-3 rounded-lg border border-pine-700/30 bg-pine-100 p-3">
                           <p className="label-eyebrow mb-1.5">پیشنهاد نهایی فروشنده</p>
                           <p className="num text-[13px] text-ink">
                             {listing ? qty(offer.quantity, listing.unit) : faNum(offer.quantity)} ×{' '}
@@ -127,7 +127,7 @@ export const BuyerRequests = () => {
                           </p>
                           {offer.note && <p className="mt-1 text-[12px] text-body">{offer.note}</p>}
                           {offer.unitPrice !== r.quotedUnitPrice && (
-                            <p className="num mt-1 text-[11.5px] text-madder-600">
+                            <p className="num mt-1 text-[11.5px] text-clay-600">
                               قیمت پیشنهادی با قیمت زمان درخواست ({toman(r.quotedUnitPrice)}) تفاوت
                               دارد.
                             </p>

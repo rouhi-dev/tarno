@@ -587,12 +587,12 @@ await test('UI-17', 'تغییر پارامتر ماشین‌حساب اتلاف�
 await test('UI-18', 'ناوبری دوگانه هر دو بخش پرونده و محصول را در دسترس می‌گذارد', async () => {
   seedWithSession(null);
   await mount('/');
-  assert(hasText('بخش الف — پرونده تحلیلی'), 'پیوند بخش الف در ناوبری نیست');
-  assert(hasText('بخش ب — محصول'), 'پیوند بخش ب در ناوبری نیست');
+  assert(hasText('پرونده کسب‌وکار'), 'پیوند محیط پرونده تحلیلی در ناوبری نیست');
+  assert(hasText('بازارگاه'), 'پیوند محیط محصول (MVP) در ناوبری نیست');
   assert(hasText('موجودی مازاد، فرصت یک معامله جدید'), 'شعار کسب‌وکار در صفحه فرود نیست');
   assert(hasText('بازارگاه تخصصی مدیریت و فروش موجودی مازاد پارچه'), 'عنوان کسب‌وکار نمایش داده نشد');
 
-  await interact(() => click(mustButton('مرور پرونده تحلیلی کسب‌وکار')));
+  await interact(() => click(mustButton('مرور پرونده کسب‌وکار')));
   assert(hasText('این پرونده چه چیزی را ثابت می‌کند'), 'پیمایش به پرونده تحلیلی انجام نشد');
   await unmount();
 });
@@ -665,9 +665,9 @@ await test('UI-20', 'پیوند مستقیم به یک لوح و بازگشت ا
   await mount('/mvp');
   assert(hasText('محیط عملیاتی تارنو'), 'بخش ب بارگذاری نشد');
   const dossierLink = [...document.querySelectorAll('a')].find((a) =>
-    (a.textContent ?? '').includes('بخش الف'),
+    (a.textContent ?? '').includes('پرونده کسب‌وکار'),
   );
-  assert(!!dossierLink, 'پیوند بخش الف در ناوبری پیدا نشد');
+  assert(!!dossierLink, 'پیوند محیط پرونده در ناوبری پیدا نشد');
   await interact(() => click(dossierLink!));
   assert(hasText('فهرست پرونده'), 'بازگشت به بخش الف انجام نشد');
 

@@ -67,7 +67,7 @@ const ReadingProgress = () => {
   return (
     <motion.div
       aria-hidden
-      className="no-print fixed inset-x-0 top-0 z-50 h-[3px] origin-right bg-madder-600"
+      className="no-print fixed inset-x-0 top-0 z-50 h-[3px] origin-right bg-clay-600"
       style={{ scaleX: width }}
     />
   );
@@ -89,7 +89,7 @@ const OverviewSection = () => (
             <p className="max-w-[80ch] text-[14px] leading-8 text-body">{BRAND.valueStatement}</p>
             <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
               {DIFFERENTIATORS.map((d) => (
-                <Badge key={d.id} tone="indigo">
+                <Badge key={d.id} tone="pine">
                   {faNum(d.index)}. {d.title}
                 </Badge>
               ))}
@@ -186,13 +186,13 @@ export const Dossier = () => {
                 aria-current={isActive ? 'true' : undefined}
                 className={cx(
                   'group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12.5px] transition-colors',
-                  isActive ? 'bg-indigo-100 text-indigo-900' : 'text-body hover:bg-raised',
+                  isActive ? 'bg-pine-100 text-pine-900' : 'text-body hover:bg-raised',
                 )}
               >
                 <span
                   className={cx(
                     'num flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10.5px] font-bold',
-                    isActive ? 'bg-indigo-900 text-white' : 'bg-raised text-muted',
+                    isActive ? 'bg-pine-900 text-white' : 'bg-raised text-muted',
                   )}
                 >
                   {faNum(i + 1)}
@@ -201,14 +201,14 @@ export const Dossier = () => {
                 {s.badge === 'مزیت‌بخش' && (
                   <span
                     aria-label="مورد مزیت‌بخش"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-madder-600"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-clay-600"
                   />
                 )}
               </a>
             );
           })}
           <p className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[11px] text-muted">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-madder-600" />
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-clay-600" />
             موارد تکمیلی و مزیت‌بخش فاز ۱
           </p>
         </nav>

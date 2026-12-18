@@ -30,7 +30,7 @@ export const AdminPanel = () => {
     return (
       <Note kind="warn" title="دسترسی محدود">
         این پنل تنها برای مدیر سامانه در دسترس است.{' '}
-        <Link to="/mvp/login" className="text-indigo-700 underline">
+        <Link to="/mvp/login" className="text-pine-700 underline">
           ورود با حساب admin@tarno.ir
         </Link>
       </Note>
@@ -69,7 +69,7 @@ export const AdminPanel = () => {
           <Stat
             label="آگهی فعال"
             value={faNum(db.listings.filter((l) => l.status === 'active').length)}
-            tone="indigo"
+            tone="pine"
           />
           <Stat label="درخواست خرید" value={faNum(db.purchaseRequests.length)} />
           <Stat label="سفارش" value={faNum(db.orders.length)} />
@@ -86,7 +86,7 @@ export const AdminPanel = () => {
         className={
           broken.length === 0
             ? 'rounded-card border border-ok/35 bg-[color-mix(in_srgb,var(--ok)_6%,transparent)] p-5'
-            : 'rounded-card border border-danger/45 bg-madder-100 p-5'
+            : 'rounded-card border border-danger/45 bg-clay-100 p-5'
         }
       >
         <h2 className="mb-2 text-[15px] font-bold text-ink">پایش ناوردای دفتر موجودی</h2>
@@ -144,7 +144,7 @@ export const AdminPanel = () => {
                           {l.description}
                         </p>
                         {l.defects && (
-                          <p className="mt-2 rounded-lg border border-madder-600/30 bg-madder-100 px-3 py-2 text-[12px] leading-7 text-body">
+                          <p className="mt-2 rounded-lg border border-clay-600/30 bg-clay-100 px-3 py-2 text-[12px] leading-7 text-body">
                             ایراد اعلام‌شده: {l.defects}
                           </p>
                         )}
@@ -259,7 +259,7 @@ export const AdminPanel = () => {
                   <tr key={l.id} className="border-b border-line last:border-0">
                     <td className="num p-3 text-ink">{l.code}</td>
                     <td className="p-3">
-                      <Link to={`/mvp/listing/${l.id}`} className="text-body hover:text-indigo-700">
+                      <Link to={`/mvp/listing/${l.id}`} className="text-body hover:text-pine-700">
                         {l.title}
                       </Link>
                     </td>

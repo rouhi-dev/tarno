@@ -44,7 +44,7 @@ export const ListingDetail = () => {
     return (
       <div className="rounded-card border border-line bg-surface p-8 text-center">
         <p className="text-[14px] text-ink">این آگهی یافت نشد.</p>
-        <Link to="/mvp" className="mt-3 inline-block text-[13px] text-indigo-700 underline">
+        <Link to="/mvp" className="mt-3 inline-block text-[13px] text-pine-700 underline">
           بازگشت به بازارگاه
         </Link>
       </div>
@@ -106,7 +106,7 @@ export const ListingDetail = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <Link to="/mvp" className="text-[12.5px] text-indigo-700 hover:underline">
+      <Link to="/mvp" className="text-[12.5px] text-pine-700 hover:underline">
         ← بازگشت به بازارگاه
       </Link>
 
@@ -118,7 +118,7 @@ export const ListingDetail = () => {
               <span className="num text-[12px] text-muted">{listing.code}</span>
               <StatusBadge status={listing.status} />
               <GradeBadge grade={listing.qualityGrade} />
-              {category && <Badge tone="indigo">{category.title}</Badge>}
+              {category && <Badge tone="pine">{category.title}</Badge>}
               {listing.negotiable && <Badge tone="outline">قیمت قابل مذاکره</Badge>}
               <span className="ms-auto text-[11.5px] text-muted">
                 ثبت {faAgo(listing.createdAt)}
@@ -145,12 +145,12 @@ export const ListingDetail = () => {
                       onClick={() => setActiveImage(i)}
                       className={cx(
                         'relative h-14 w-20 overflow-hidden rounded border transition-colors',
-                        i === activeImage ? 'border-indigo-700' : 'border-line hover:border-line-strong',
+                        i === activeImage ? 'border-pine-700' : 'border-line hover:border-line-strong',
                       )}
                     >
                       <img src={img.src} alt={img.caption} className="h-full w-full object-cover" />
                       {img.isDefectEvidence && (
-                        <span className="absolute inset-x-0 bottom-0 bg-madder-600 text-center text-[8.5px] text-white">
+                        <span className="absolute inset-x-0 bottom-0 bg-clay-600 text-center text-[8.5px] text-white">
                           مستند ایراد
                         </span>
                       )}
@@ -182,7 +182,7 @@ export const ListingDetail = () => {
             className={cx(
               'rounded-card border p-5',
               listing.defects
-                ? 'border-madder-600/30 bg-madder-100'
+                ? 'border-clay-600/30 bg-clay-100'
                 : 'border-ok/30 bg-[color-mix(in_srgb,var(--ok)_6%,transparent)]',
             )}
           >
@@ -295,7 +295,7 @@ export const ListingDetail = () => {
                 <Note kind="info" title={`درخواست باز: ${openRequest.code}`}>
                   شما یک درخواست باز روی این آگهی دارید. برای ثبت درخواست جدید، ابتدا آن را در
                   صفحه «درخواست‌های من» تعیین تکلیف کنید.
-                  <Link to="/mvp/buyer/requests" className="mt-2 block text-indigo-700 underline">
+                  <Link to="/mvp/buyer/requests" className="mt-2 block text-pine-700 underline">
                     رفتن به درخواست‌های من
                   </Link>
                 </Note>

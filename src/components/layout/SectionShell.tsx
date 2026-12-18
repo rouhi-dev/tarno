@@ -31,7 +31,7 @@ export const SectionShell = ({
         <div className="mb-8 flex items-start gap-4">
           <span
             aria-hidden
-            className="num mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-[14px] font-bold text-indigo-700"
+            className="num mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface text-[14px] font-bold text-pine-700"
           >
             {faNum(index)}
           </span>

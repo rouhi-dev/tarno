@@ -27,15 +27,15 @@ export default {
         raised: token('--surface-raised'),
         line: token('--line'),
         'line-strong': token('--line-strong'),
-        indigo: {
-          900: token('--indigo-900'),
-          700: token('--indigo-700'),
-          500: token('--indigo-500'),
-          100: token('--indigo-100'),
+        pine: {
+          900: token('--pine-900'),
+          700: token('--pine-700'),
+          500: token('--pine-500'),
+          100: token('--pine-100'),
         },
-        madder: {
-          600: token('--madder-600'),
-          100: token('--madder-100'),
+        clay: {
+          600: token('--clay-600'),
+          100: token('--clay-100'),
         },
         ok: token('--ok'),
         warn: token('--warn'),

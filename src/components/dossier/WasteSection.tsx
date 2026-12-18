@@ -117,7 +117,7 @@ export const WasteSection = () => {
                     onClick={() => setMode(k)}
                     className={cx(
                       'rounded-md px-3 py-1 text-[12.5px] transition-colors',
-                      mode === k ? 'bg-indigo-700 text-white' : 'text-body hover:bg-surface',
+                      mode === k ? 'bg-pine-700 text-white' : 'text-body hover:bg-surface',
                     )}
                   >
                     {l}
@@ -168,7 +168,7 @@ export const WasteSection = () => {
                 <div key={p.id} className="flex flex-col gap-1.5">
                   <label htmlFor={`wp-${p.id}`} className="flex items-baseline justify-between gap-2">
                     <span className="text-[12px] leading-6 text-body">{p.label}</span>
-                    <span className="num shrink-0 text-[12px] font-semibold text-indigo-700">
+                    <span className="num shrink-0 text-[12px] font-semibold text-pine-700">
                       {p.unit === 'تومان' || p.unit.includes('تومان')
                         ? tomanShort(inputs[p.id])
                         : `${faNum(inputs[p.id], p.step < 1 ? 1 : 0)} ${p.unit}`}
@@ -182,7 +182,7 @@ export const WasteSection = () => {
                     step={p.step}
                     value={inputs[p.id]}
                     onChange={(e) => set(p.id, Number(e.target.value))}
-                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-[var(--indigo-700)]"
+                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full accent-[var(--pine-700)]"
                     style={{ background: 'var(--grid)' }}
                   />
                   <p className="text-[10.5px] leading-5 text-muted">{p.basis}</p>

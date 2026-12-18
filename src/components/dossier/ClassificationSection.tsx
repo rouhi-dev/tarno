@@ -15,10 +15,10 @@ import { Badge, Note, cx } from '../ui/primitives';
 import { Reveal, RevealGroup, RevealItem } from '../ui/motion';
 import { faNum } from '../../lib/format';
 
-const ZONE_STYLE: Record<ProcessZone, { bar: string; badge: 'indigo' | 'warn' | 'madder' }> = {
-  online: { bar: 'bg-indigo-700', badge: 'indigo' },
+const ZONE_STYLE: Record<ProcessZone, { bar: string; badge: 'pine' | 'warn' | 'clay' }> = {
+  online: { bar: 'bg-pine-700', badge: 'pine' },
   hybrid: { bar: 'bg-warn', badge: 'warn' },
-  offline: { bar: 'bg-madder-600', badge: 'madder' },
+  offline: { bar: 'bg-clay-600', badge: 'clay' },
 };
 
 const PHASE_TONE = {
@@ -63,7 +63,7 @@ export const ClassificationSection = () => {
           </div>
         </RevealItem>
         <RevealItem className="h-full">
-          <div className="flex h-full flex-col gap-2 rounded-card border border-madder-600/25 bg-madder-100 p-5">
+          <div className="flex h-full flex-col gap-2 rounded-card border border-clay-600/25 bg-clay-100 p-5">
             <p className="label-eyebrow">مالکیت کالا و ریسک</p>
             <p className="text-[12.5px] leading-7 text-body">{CLASSIFICATION.revenueOwnership}</p>
           </div>
@@ -115,7 +115,7 @@ export const ClassificationSection = () => {
                 className={cx(
                   'rounded-lg border px-3 py-1 text-[12px] transition-colors',
                   zoneFilter === key
-                    ? 'border-indigo-700 bg-indigo-100 text-indigo-900'
+                    ? 'border-pine-700 bg-pine-100 text-pine-900'
                     : 'border-line bg-surface text-body hover:bg-raised',
                 )}
               >
@@ -130,7 +130,7 @@ export const ClassificationSection = () => {
       <Reveal>
         <div className="mb-6 flex h-4 gap-[2px] overflow-hidden rounded-[3px]">
           <div
-            className="flex items-center justify-center bg-indigo-700 text-[10px] text-white"
+            className="flex items-center justify-center bg-pine-700 text-[10px] text-white"
             style={{ width: `${(counts.online / PROCESS_BOUNDARY.length) * 100}%` }}
           >
             {ZONE_LABEL.online}
@@ -142,7 +142,7 @@ export const ClassificationSection = () => {
             {ZONE_LABEL.hybrid}
           </div>
           <div
-            className="flex items-center justify-center bg-madder-600 text-[10px] text-white"
+            className="flex items-center justify-center bg-clay-600 text-[10px] text-white"
             style={{ width: `${(counts.offline / PROCESS_BOUNDARY.length) * 100}%` }}
           >
             {ZONE_LABEL.offline}

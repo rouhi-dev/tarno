@@ -5,37 +5,14 @@
 
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { BRAND } from '../../lib/content/brand';
 import { useStore } from '../../lib/store/StoreProvider';
 import { Badge, Button, cx } from '../ui/primitives';
-
-const Logo = () => (
-  <span className="flex items-center gap-2.5">
-    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden className="shrink-0">
-      {/* نشان تارنو: تار و پود — چهار نخ عمودی و دو نخ افقی */}
-      <rect x="1" y="1" width="30" height="30" rx="7" fill="var(--indigo-900)" />
-      <g stroke="var(--surface)" strokeWidth="1.7" strokeLinecap="round" opacity="0.92">
-        <path d="M9 7.5 V24.5" />
-        <path d="M14.33 7.5 V24.5" />
-        <path d="M19.66 7.5 V24.5" />
-        <path d="M25 7.5 V24.5" />
-      </g>
-      <g stroke="var(--madder-600)" strokeWidth="2.6" strokeLinecap="round">
-        <path d="M6.5 13 H25.5" />
-        <path d="M6.5 19.5 H25.5" />
-      </g>
-    </svg>
-    <span className="flex flex-col leading-none">
-      <span className="font-display text-[22px] font-bold text-ink">{BRAND.name}</span>
-      <span className="text-[9.5px] tracking-[.2em] text-muted">{BRAND.latin}</span>
-    </span>
-  </span>
-);
+import { Wordmark } from '../brand/Logo';
 
 const navItemClass = ({ isActive }: { isActive: boolean }) =>
   cx(
     'rounded-lg px-3 py-1.5 text-[13.5px] font-medium transition-colors',
-    isActive ? 'bg-indigo-100 text-indigo-900' : 'text-body hover:bg-raised',
+    isActive ? 'bg-pine-100 text-pine-900' : 'text-body hover:bg-raised',
   );
 
 export const TopNav = () => {
@@ -56,26 +33,26 @@ export const TopNav = () => {
     >
       <div className="mx-auto flex max-w-[1180px] items-center gap-4 px-4 py-2.5">
         <Link to="/" className="shrink-0" aria-label="صفحه نخست تارنو">
-          <Logo />
+          <Wordmark />
         </Link>
 
         {/* سوئیچ دوگانه بخش الف / بخش ب */}
         <nav aria-label="ناوبری اصلی" className="hidden items-center gap-1 rounded-xl border border-line bg-raised p-1 md:flex">
           <NavLink to="/dossier" className={navItemClass}>
-            بخش الف — پرونده تحلیلی
+            پرونده کسب‌وکار
           </NavLink>
           <NavLink to="/mvp" className={({ isActive }) => navItemClass({ isActive: isActive || inMvp })}>
-            بخش ب — محصول (MVP)
+            بازارگاه
           </NavLink>
         </nav>
 
         <div className="ms-auto hidden items-center gap-2 lg:flex">
           <NavLink to="/report" className={navItemClass}>
-            گزارش فنی
+            گزارش محصول
           </NavLink>
           {currentUser ? (
             <div className="flex items-center gap-2">
-              <Badge tone="indigo">
+              <Badge tone="pine">
                 {currentUser.fullName} ·{' '}
                 {currentUser.role === 'seller' ? 'فروشنده' : currentUser.role === 'buyer' ? 'خریدار' : 'مدیر سامانه'}
               </Badge>
@@ -109,13 +86,13 @@ export const TopNav = () => {
         <div className="border-t border-line bg-surface px-4 py-3 lg:hidden">
           <nav aria-label="ناوبری همراه" className="flex flex-col gap-1">
             <NavLink to="/dossier" className={navItemClass}>
-              بخش الف — پرونده تحلیلی کسب‌وکار
+              پرونده کسب‌وکار
             </NavLink>
             <NavLink to="/mvp" className={navItemClass}>
-              بخش ب — محصول کمینه پذیرفتنی
+              بازارگاه تارنو
             </NavLink>
             <NavLink to="/report" className={navItemClass}>
-              گزارش فنی و سناریوها
+              گزارش محصول و سناریوها
             </NavLink>
             {currentUser ? (
               <button type="button" onClick={logout} className="mt-1 text-start text-[13.5px] text-danger">

@@ -11,6 +11,7 @@ import { SURPLUS_CAUSES } from '../lib/content/problem';
 import { useStore } from '../lib/store/StoreProvider';
 import { Badge, Button, Stat } from '../components/ui/primitives';
 import { Reveal, RevealGroup, RevealItem, CountUp } from '../components/ui/motion';
+import { Logo } from '../components/brand/Logo';
 import { faNum } from '../lib/format';
 
 /** بافت تار و پود متحرک — تنها عنصر تزئینی سایت و فقط در سربرگ صفحه فرود. */
@@ -46,7 +47,7 @@ const WeaveHero = () => {
           y1={18 + i * 33}
           x2={520}
           y2={18 + i * 33}
-          stroke={i % 3 === 1 ? 'var(--madder-600)' : 'var(--indigo-500)'}
+          stroke={i % 3 === 1 ? 'var(--clay-600)' : 'var(--pine-500)'}
           strokeWidth={i % 3 === 1 ? 2.4 : 1.6}
           opacity={i % 3 === 1 ? 0.55 : 0.4}
           initial={reduced ? undefined : { pathLength: 0 }}
@@ -74,27 +75,28 @@ export const Landing = () => {
         </div>
         <div className="relative mx-auto grid max-w-[1180px] gap-10 px-4 py-14 md:grid-cols-[1.15fr_1fr] md:py-20">
           <div className="flex flex-col items-start gap-5">
-            <Badge tone="madder">{BRAND.model} · بازار {BRAND.market}</Badge>
+            <Logo variant="lockup" height={82} className="-ms-1" />
+            <Badge tone="clay">{BRAND.model} · بازار {BRAND.market}</Badge>
             <h1 className="font-display text-[40px] font-bold leading-[1.15] text-ink sm:text-[54px]">
               {BRAND.businessTitle}
             </h1>
-            <p className="font-display text-[22px] font-semibold text-madder-600 sm:text-[26px]">
+            <p className="font-display text-[22px] font-semibold text-clay-600 sm:text-[26px]">
               {BRAND.tagline}
             </p>
             <p className="max-w-reading text-[14.5px] leading-8 text-body">{BRAND.valueStatement}</p>
 
             <div className="flex flex-wrap gap-2.5 pt-1">
               <Link to="/dossier">
-                <Button size="lg">مرور پرونده تحلیلی کسب‌وکار</Button>
+                <Button size="lg">مرور پرونده کسب‌وکار</Button>
               </Link>
               <Link to="/mvp">
                 <Button size="lg" variant="secondary">
-                  ورود به محیط محصول (MVP)
+                  ورود به بازارگاه
                 </Button>
               </Link>
             </div>
             <p className="text-[12px] text-muted">
-              دو بخش پروژه از همین دو دکمه در دسترس است؛ هر دو بخش روی یک سامانه و یک لایه داده کار می‌کنند.
+              پرونده کسب‌وکار و محیط عملیاتی بازارگاه، هر دو روی یک سامانه و یک لایه داده کار می‌کنند.
             </p>
           </div>
 
@@ -105,7 +107,7 @@ export const Landing = () => {
                 <Stat
                   label="آگهی فعال"
                   value={<CountUp value={activeListings.length} format={(n) => faNum(Math.round(n))} />}
-                  tone="indigo"
+                  tone="pine"
                 />
                 <Stat
                   label="متر پارچه قابل عرضه"
@@ -120,7 +122,7 @@ export const Landing = () => {
               </p>
             </div>
 
-            <div className="rounded-card border border-indigo-700/25 bg-indigo-100 p-5">
+            <div className="rounded-card border border-pine-700/25 bg-pine-100 p-5">
               <p className="label-eyebrow mb-2">فرمول ارزش پیشنهادی</p>
               <p className="text-[13px] leading-8 text-body">
                 برای <strong className="text-ink">{BRAND.valueFormula.for}</strong> که{' '}
@@ -193,12 +195,12 @@ export const Landing = () => {
               <Reveal key={d.id} delay={i * 0.08} className="h-full">
                 <article className="flex h-full flex-col gap-3 rounded-card border border-line bg-raised p-5">
                   <div className="flex items-center gap-3">
-                    <span className="num flex h-7 w-7 items-center justify-center rounded-md bg-indigo-900 text-[13px] font-bold text-white">
+                    <span className="num flex h-7 w-7 items-center justify-center rounded-md bg-pine-900 text-[13px] font-bold text-white">
                       {faNum(d.index)}
                     </span>
                     <h3 className="text-[16px] font-bold text-ink">{d.title}</h3>
                   </div>
-                  <p className="text-[13px] font-medium leading-7 text-madder-600">{d.short}</p>
+                  <p className="text-[13px] font-medium leading-7 text-clay-600">{d.short}</p>
                   <p className="text-[12.5px] leading-7 text-body">{d.body}</p>
                   <div className="mt-auto border-t border-line pt-3">
                     <p className="label-eyebrow mb-1">در MVP</p>
@@ -223,8 +225,8 @@ export const Landing = () => {
 
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
             {[
-              { title: 'سمت عرضه — فروشندگان', items: sellerSegments, tone: 'madder' as const },
-              { title: 'سمت تقاضا — خریداران', items: buyerSegments, tone: 'indigo' as const },
+              { title: 'سمت عرضه — فروشندگان', items: sellerSegments, tone: 'clay' as const },
+              { title: 'سمت تقاضا — خریداران', items: buyerSegments, tone: 'pine' as const },
             ].map((group, gi) => (
               <Reveal key={group.title} delay={gi * 0.1}>
                 <div className="flex h-full flex-col gap-4 rounded-card border border-line bg-surface p-5">
@@ -264,7 +266,7 @@ export const Landing = () => {
       <section className="py-16">
         <div className="mx-auto max-w-[1180px] px-4">
           <Reveal>
-            <div className="flex flex-col items-start gap-5 rounded-card border border-indigo-700/25 bg-indigo-900 p-8 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col items-start gap-5 rounded-card border border-pine-700/25 bg-pine-900 p-8 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-col gap-2">
                 <h2 className="font-display text-[26px] font-bold text-white sm:text-[30px]">
                   سناریوی کامل معامله را خودتان اجرا کنید

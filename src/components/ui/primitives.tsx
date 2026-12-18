@@ -21,10 +21,10 @@ const BTN_BASE =
   'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors disabled:opacity-45 disabled:cursor-not-allowed select-none';
 
 const BTN_VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo-700 text-white hover:bg-indigo-900 border border-transparent',
+  primary: 'bg-pine-700 text-white hover:bg-pine-900 border border-transparent',
   secondary: 'bg-surface text-ink border border-line-strong hover:bg-raised',
-  ghost: 'bg-transparent text-indigo-700 border border-transparent hover:bg-indigo-100',
-  danger: 'bg-transparent text-danger border border-line-strong hover:bg-madder-100',
+  ghost: 'bg-transparent text-pine-700 border border-transparent hover:bg-pine-100',
+  danger: 'bg-transparent text-danger border border-line-strong hover:bg-clay-100',
   quiet: 'bg-raised text-body border border-line hover:bg-surface',
 };
 
@@ -52,15 +52,15 @@ Button.displayName = 'Button';
 
 /* --------------------------------- نشان --------------------------------- */
 
-type BadgeTone = 'neutral' | 'indigo' | 'ok' | 'warn' | 'danger' | 'madder' | 'outline';
+type BadgeTone = 'neutral' | 'pine' | 'ok' | 'warn' | 'danger' | 'clay' | 'outline';
 
 const BADGE_TONE: Record<BadgeTone, string> = {
   neutral: 'bg-raised text-muted border-line',
-  indigo: 'bg-indigo-100 text-indigo-900 border-transparent',
+  pine: 'bg-pine-100 text-pine-900 border-transparent',
   ok: 'bg-transparent text-ok border-current',
   warn: 'bg-transparent text-warn border-current',
   danger: 'bg-transparent text-danger border-current',
-  madder: 'bg-madder-100 text-madder-600 border-transparent',
+  clay: 'bg-clay-100 text-clay-600 border-transparent',
   outline: 'bg-transparent text-body border-line-strong',
 };
 
@@ -109,7 +109,7 @@ export const Field = ({
   <div className={cx('flex flex-col gap-1.5', className)}>
     <label htmlFor={htmlFor} className="text-[13px] font-medium text-ink">
       {label}
-      {required && <span className="text-madder-600"> *</span>}
+      {required && <span className="text-clay-600"> *</span>}
     </label>
     {children}
     {error ? (
@@ -187,7 +187,7 @@ export const Checkbox = ({
       type="checkbox"
       checked={checked}
       onChange={(e) => onChange(e.target.checked)}
-      className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--indigo-700)]"
+      className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-[var(--pine-700)]"
     />
     <label htmlFor={id} className="cursor-pointer text-[13px] leading-6 text-body">
       {label}
@@ -202,7 +202,7 @@ export const FormError = ({ message }: { message?: string }) =>
   message ? (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-lg border border-danger/40 bg-madder-100 px-3 py-2 text-[13px] leading-6 text-danger"
+      className="flex items-start gap-2 rounded-lg border border-danger/40 bg-clay-100 px-3 py-2 text-[13px] leading-6 text-danger"
     >
       <span aria-hidden className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
       <span>{message}</span>
@@ -239,10 +239,10 @@ export const Stat = ({
   label: string;
   value: ReactNode;
   sub?: string;
-  tone?: 'neutral' | 'ok' | 'warn' | 'indigo';
+  tone?: 'neutral' | 'ok' | 'warn' | 'pine';
 }) => {
   const toneClass =
-    tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'indigo' ? 'text-indigo-700' : 'text-ink';
+    tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'pine' ? 'text-pine-700' : 'text-ink';
   return (
     <div className="flex flex-col gap-1 border-s-2 border-line ps-3">
       <span className="text-[11.5px] font-medium text-muted">{label}</span>
@@ -266,7 +266,7 @@ export const Note = ({
   const styles = {
     info: 'border-line bg-raised',
     warn: 'border-warn/35 bg-[color-mix(in_srgb,var(--warn)_8%,transparent)]',
-    honest: 'border-indigo-700/30 bg-indigo-100',
+    honest: 'border-pine-700/30 bg-pine-100',
   }[kind];
   const mark = { info: 'نکته', warn: 'هشدار', honest: 'مرز ادعا' }[kind];
   return (

@@ -123,7 +123,7 @@ export const ValidationSection = () => {
               <p className="mt-1.5 max-w-reading text-[13px] leading-8 text-body">
                 {VALIDATION_STATUS.body}
               </p>
-              <p className="mt-2 text-[12.5px] leading-7 text-indigo-700">{VALIDATION_STATUS.nextStep}</p>
+              <p className="mt-2 text-[12.5px] leading-7 text-pine-700">{VALIDATION_STATUS.nextStep}</p>
             </div>
             <div className="flex shrink-0 gap-6 border-s border-line ps-5">
               <div className="flex flex-col">
@@ -151,7 +151,7 @@ export const ValidationSection = () => {
                 id="only-real"
                 checked={onlyReal}
                 onChange={(e) => setOnlyReal(e.target.checked)}
-                className="h-4 w-4 cursor-pointer accent-[var(--indigo-700)]"
+                className="h-4 w-4 cursor-pointer accent-[var(--pine-700)]"
               />
               فقط رکوردهای میدانی را محاسبه کن
             </label>
@@ -164,7 +164,7 @@ export const ValidationSection = () => {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="num rounded bg-indigo-900 px-1.5 py-0.5 text-[11px] font-bold text-white">
+                        <span className="num rounded bg-pine-900 px-1.5 py-0.5 text-[11px] font-bold text-white">
                           {o.hypothesis.id}
                         </span>
                         <Badge tone="outline">{KIND_LABEL[o.hypothesis.kind]}</Badge>
@@ -413,7 +413,7 @@ export const ValidationSection = () => {
               <ul className="flex flex-col gap-2">
                 {block.items.map((item, i) => (
                   <li key={i} className="flex gap-2 text-[12px] leading-7 text-body">
-                    <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                    <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-pine-500" />
                     {item}
                   </li>
                 ))}
@@ -442,7 +442,7 @@ export const ValidationSection = () => {
             <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {QUESTIONNAIRE.map((block) => (
                 <div key={block.section} className="flex flex-col gap-2">
-                  <p className="text-[12.5px] font-semibold text-indigo-700">{block.section}</p>
+                  <p className="text-[12.5px] font-semibold text-pine-700">{block.section}</p>
                   <ol className="flex flex-col gap-1.5">
                     {block.items.map((q, i) => (
                       <li key={i} className="flex gap-2 text-[12px] leading-7 text-body">

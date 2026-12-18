@@ -24,7 +24,7 @@ export const BuyerOrders = () => {
     return (
       <Note kind="warn" title="دسترسی محدود">
         این صفحه تنها برای نقش خریدار در دسترس است.{' '}
-        <Link to="/mvp/login" className="text-indigo-700 underline">
+        <Link to="/mvp/login" className="text-pine-700 underline">
           ورود با حساب خریدار
         </Link>
       </Note>
@@ -108,7 +108,7 @@ export const BuyerOrders = () => {
                       </div>
                       <Link
                         to={`/mvp/listing/${o.listingId}`}
-                        className="text-[14px] font-semibold text-ink hover:text-indigo-700"
+                        className="text-[14px] font-semibold text-ink hover:text-pine-700"
                       >
                         {listing?.title ?? '—'}
                       </Link>

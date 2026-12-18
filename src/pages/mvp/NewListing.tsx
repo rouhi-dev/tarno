@@ -126,7 +126,7 @@ export const NewListing = () => {
     return (
       <Note kind="warn" title="دسترسی محدود">
         ثبت آگهی تنها با نقش فروشنده امکان‌پذیر است.{' '}
-        <Link to="/mvp/login" className="text-indigo-700 underline">
+        <Link to="/mvp/login" className="text-pine-700 underline">
           ورود با حساب فروشنده
         </Link>
       </Note>
@@ -263,13 +263,13 @@ export const NewListing = () => {
                 className={cx(
                   'flex flex-col gap-1 rounded-lg border p-3 text-start transition-colors',
                   categoryId === c.id
-                    ? 'border-indigo-700 bg-indigo-100'
+                    ? 'border-pine-700 bg-pine-100'
                     : 'border-line bg-surface hover:border-line-strong',
                 )}
               >
                 <span className="text-[13px] font-semibold text-ink">{c.title}</span>
                 <span className="text-[11px] leading-6 text-muted">{c.description}</span>
-                <span className="num mt-1 text-[10.5px] text-indigo-700">
+                <span className="num mt-1 text-[10.5px] text-pine-700">
                   واحد: {c.unit === 'meter' ? 'متر' : 'کیلوگرم'} · {faNum(c.requiredSpecs.length)} فیلد
                   الزامی
                 </span>
@@ -327,7 +327,7 @@ export const NewListing = () => {
           <section className="rounded-card border border-line bg-surface p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <p className="label-eyebrow">گام ۳ — مشخصات فنی دسته «{category.title}»</p>
-              <Badge tone="indigo">
+              <Badge tone="pine">
                 {faNum(category.requiredSpecs.length)} فیلد الزامی ·{' '}
                 {faNum(category.optionalSpecs.length)} اختیاری
               </Badge>
@@ -423,7 +423,7 @@ export const NewListing = () => {
                 className={cx(
                   'flex flex-col gap-0.5 rounded-lg border p-3 text-start transition-colors',
                   qualityGrade === g.value
-                    ? 'border-indigo-700 bg-indigo-100'
+                    ? 'border-pine-700 bg-pine-100'
                     : 'border-line bg-surface hover:border-line-strong',
                 )}
               >
@@ -487,7 +487,7 @@ export const NewListing = () => {
 
           <div className="mt-5">
             <p className="mb-2 text-[13px] font-medium text-ink">
-              نمونه بافت <span className="text-madder-600">*</span>
+              نمونه بافت <span className="text-clay-600">*</span>
             </p>
             <p className="mb-3 text-[11.5px] leading-6 text-muted">
               در محیط دمو، به جای بارگذاری عکس واقعی، نمونه بافت را از پالت زیر انتخاب می‌کنید؛
@@ -508,7 +508,7 @@ export const NewListing = () => {
                     aria-pressed={picked}
                     className={cx(
                       'overflow-hidden rounded-lg border-2 transition-colors',
-                      picked ? 'border-indigo-700' : 'border-line hover:border-line-strong',
+                      picked ? 'border-pine-700' : 'border-line hover:border-line-strong',
                     )}
                   >
                     <img
@@ -556,7 +556,7 @@ export const NewListing = () => {
               </div>
               <div className="flex justify-between gap-2 border-t border-line pt-2">
                 <dt className="text-muted">ارزش کل موجودی</dt>
-                <dd className="num font-semibold text-indigo-700">
+                <dd className="num font-semibold text-pine-700">
                   {estimatedValue > 0 ? toman(estimatedValue) : '—'}
                 </dd>
               </div>

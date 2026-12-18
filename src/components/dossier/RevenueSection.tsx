@@ -41,7 +41,7 @@ export const RevenueSection = () => (
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-[15.5px] font-bold text-ink">{r.title}</h3>
               <Badge tone="neutral">پرداخت‌کننده: {r.payer}</Badge>
-              <Badge tone={r.testability === 'high' ? 'ok' : r.testability === 'medium' ? 'indigo' : 'warn'}>
+              <Badge tone={r.testability === 'high' ? 'ok' : r.testability === 'medium' ? 'pine' : 'warn'}>
                 {TEST_LABEL[r.testability]}
               </Badge>
               <Badge tone="outline">در فاز ۱ پیاده نشده</Badge>
@@ -54,7 +54,7 @@ export const RevenueSection = () => (
               <p className="label-eyebrow mb-1">هم‌راستایی با ارزش</p>
               <p className="text-[12px] leading-7 text-body">{r.alignment}</p>
             </div>
-            <div className="mt-auto rounded-lg border border-madder-600/25 bg-madder-100 p-3">
+            <div className="mt-auto rounded-lg border border-clay-600/25 bg-clay-100 p-3">
               <p className="label-eyebrow mb-1">ریسک</p>
               <p className="text-[12px] leading-7 text-body">{r.risk}</p>
             </div>
@@ -64,7 +64,7 @@ export const RevenueSection = () => (
     </RevealGroup>
 
     <Reveal>
-      <div className="mt-5 rounded-card border border-indigo-700/25 bg-indigo-100 p-5">
+      <div className="mt-5 rounded-card border border-pine-700/25 bg-pine-100 p-5">
         <p className="label-eyebrow mb-1.5">ترتیب پیشنهادی آزمون</p>
         <p className="max-w-[86ch] text-[13px] leading-8 text-body">{REVENUE_CONCLUSION}</p>
       </div>
@@ -103,7 +103,7 @@ export const RevenueSection = () => (
                 aria-hidden
                 className={cx(
                   'h-2.5 w-2.5 rounded-full',
-                  hi === 0 ? 'bg-indigo-700' : hi === 3 ? 'bg-line-strong' : 'bg-indigo-500',
+                  hi === 0 ? 'bg-pine-700' : hi === 3 ? 'bg-line-strong' : 'bg-pine-500',
                 )}
               />
               <p className="text-[12.5px] font-semibold text-ink">{ROADMAP_LABEL[h]}</p>

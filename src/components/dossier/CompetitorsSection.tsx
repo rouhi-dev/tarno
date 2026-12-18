@@ -25,9 +25,9 @@ const SUPPORT_CELL: Record<Support, { cls: string; mark: string }> = {
   unknown: { cls: 'bg-raised text-muted', mark: '؟' },
 };
 
-const KIND_TONE: Record<CompetitorKind, 'madder' | 'indigo' | 'outline'> = {
-  direct: 'madder',
-  indirect: 'indigo',
+const KIND_TONE: Record<CompetitorKind, 'clay' | 'pine' | 'outline'> = {
+  direct: 'clay',
+  indirect: 'pine',
   traditional: 'outline',
 };
 
@@ -96,7 +96,7 @@ export const CompetitorsSection = () => {
                   key={row.id}
                   className={cx(
                     'border-b border-line last:border-0',
-                    row.id === 'tarno' && 'bg-indigo-100',
+                    row.id === 'tarno' && 'bg-pine-100',
                   )}
                 >
                   <th scope="row" className="p-3 text-start font-semibold text-ink">
@@ -143,7 +143,7 @@ export const CompetitorsSection = () => {
           const open = openId === c.id;
           return (
             <RevealItem key={c.id}>
-              <article className={cx('rounded-card border bg-surface', open ? 'border-indigo-700/40' : 'border-line')}>
+              <article className={cx('rounded-card border bg-surface', open ? 'border-pine-700/40' : 'border-line')}>
                 <button
                   type="button"
                   onClick={() => setOpenId(open ? null : c.id)}
@@ -194,7 +194,7 @@ export const CompetitorsSection = () => {
                           ))}
                         </ul>
                       </div>
-                      <div className="rounded-lg border border-indigo-700/25 bg-indigo-100 p-3">
+                      <div className="rounded-lg border border-pine-700/25 bg-pine-100 p-3">
                         <p className="label-eyebrow mb-1.5">کار راستی‌آزمایی فاز ۲</p>
                         <p className="text-[12px] leading-7 text-body">{c.verificationTask}</p>
                       </div>
@@ -214,7 +214,7 @@ export const CompetitorsSection = () => {
           <ol className="flex flex-col gap-3">
             {POSITIONING_CONCLUSION.map((p, i) => (
               <li key={i} className="flex gap-3 text-[13px] leading-8 text-body">
-                <span className="num shrink-0 font-bold text-indigo-700">{faNum(i + 1)}</span>
+                <span className="num shrink-0 font-bold text-pine-700">{faNum(i + 1)}</span>
                 <span className="max-w-[86ch]">{p}</span>
               </li>
             ))}

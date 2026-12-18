@@ -31,7 +31,7 @@ export const ConceptsSection = () => {
               key={block.title}
               className={cx(
                 'flex flex-col gap-3 rounded-card border p-5',
-                i === 0 ? 'border-indigo-700/30 bg-indigo-100' : 'border-line bg-surface',
+                i === 0 ? 'border-pine-700/30 bg-pine-100' : 'border-line bg-surface',
               )}
             >
               <h3 className="text-[16px] font-bold text-ink">{block.title}</h3>
@@ -39,7 +39,7 @@ export const ConceptsSection = () => {
               <ul className="mt-auto flex flex-col gap-1.5 border-t border-line pt-3">
                 {block.examples.map((ex) => (
                   <li key={ex} className="flex gap-2 text-[12px] leading-6 text-body">
-                    <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
+                    <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-pine-500" />
                     {ex}
                   </li>
                 ))}
@@ -72,7 +72,7 @@ export const ConceptsSection = () => {
                   className={cx(
                     'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-start transition-colors',
                     isActive
-                      ? 'border-indigo-700 bg-surface'
+                      ? 'border-pine-700 bg-surface'
                       : 'border-line bg-surface hover:border-line-strong',
                   )}
                 >
@@ -87,7 +87,7 @@ export const ConceptsSection = () => {
                         aria-hidden
                         className={cx(
                           'h-1.5 w-1.5 rounded-full',
-                          i <= STRENGTH_DOTS[f.strength] ? 'bg-indigo-700' : 'bg-line',
+                          i <= STRENGTH_DOTS[f.strength] ? 'bg-pine-700' : 'bg-line',
                         )}
                       />
                     ))}
@@ -105,7 +105,7 @@ export const ConceptsSection = () => {
                 <h4 className="font-display text-[24px] font-bold text-ink">{active.title}</h4>
                 <p className="text-[12px] tracking-wide text-muted">{active.latin}</p>
               </div>
-              <Badge tone={active.strength === 'high' ? 'ok' : active.strength === 'medium' ? 'indigo' : 'warn'}>
+              <Badge tone={active.strength === 'high' ? 'ok' : active.strength === 'medium' ? 'pine' : 'warn'}>
                 {STRENGTH_LABEL[active.strength]}
               </Badge>
             </header>
@@ -124,7 +124,7 @@ export const ConceptsSection = () => {
             </div>
             <div className="mt-auto border-t border-line pt-3">
               <p className="label-eyebrow mb-1">ردپا در MVP</p>
-              <p className="text-[12px] text-indigo-700">
+              <p className="text-[12px] text-pine-700">
                 {active.mvpTrace ?? 'در فاز ۱ پیاده‌سازی مستقیمی ندارد.'}
               </p>
             </div>
@@ -184,17 +184,17 @@ export const ConceptsSection = () => {
                     className={cx(
                       'flex gap-3 rounded-lg border p-3.5',
                       d.beneficiary.includes('ریسک')
-                        ? 'border-madder-600/30 bg-madder-100'
+                        ? 'border-clay-600/30 bg-clay-100'
                         : 'border-line bg-raised',
                     )}
                   >
-                    <span className="num shrink-0 text-[13px] font-bold text-indigo-700">
+                    <span className="num shrink-0 text-[13px] font-bold text-pine-700">
                       {faNum(i + 1)}
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="text-[13px] font-semibold text-ink">{d.title}</p>
-                        <Badge tone={d.beneficiary.includes('ریسک') ? 'madder' : 'outline'}>
+                        <Badge tone={d.beneficiary.includes('ریسک') ? 'clay' : 'outline'}>
                           {d.beneficiary}
                         </Badge>
                       </div>
