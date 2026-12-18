@@ -23,6 +23,11 @@ import { RevenueSection } from '../components/dossier/RevenueSection';
 import { ValueSection } from '../components/dossier/ValueSection';
 import { IntermediationSection } from '../components/dossier/IntermediationSection';
 import { BmcSection } from '../components/dossier/BmcSection';
+import { FlowsSection } from '../components/dossier/FlowsSection';
+import { PresenceSection } from '../components/dossier/PresenceSection';
+import { PersonasSection } from '../components/dossier/PersonasSection';
+import { FunnelSection } from '../components/dossier/FunnelSection';
+import { TrustSection } from '../components/dossier/TrustSection';
 import { SectionShell } from '../components/layout/SectionShell';
 import { Badge, Note, cx } from '../components/ui/primitives';
 import { Reveal } from '../components/ui/motion';
@@ -30,11 +35,12 @@ import { faNum } from '../lib/format';
 
 const DOSSIER_PATH = '/dossier';
 
-type Chapter = 'market' | 'model';
+type Chapter = 'market' | 'model' | 'reach';
 
 const CHAPTER_LABEL: Record<Chapter, string> = {
   market: 'مسئله و بازار',
   model: 'ارزش و مدل کسب‌وکار',
+  reach: 'بازار، اعتماد و کانال‌ها',
 };
 
 interface SectionDef {
@@ -59,7 +65,12 @@ const SECTIONS: SectionDef[] = [
   { id: 'intermediation', label: 'کارکردهای واسطه‌گری', chapter: 'model', render: (i) => <IntermediationSection index={i} /> },
   { id: 'bmc', label: 'بوم مدل کسب‌وکار', chapter: 'model', render: (i) => <BmcSection index={i} /> },
   { id: 'revenue', label: 'معماری جریان درآمدی', chapter: 'model', render: (i) => <RevenueSection index={i} /> },
+  { id: 'flows', label: 'گردش کالا، پول و داده', chapter: 'model', extra: true, render: (i) => <FlowsSection index={i} /> },
   { id: 'competitors', label: 'رقبا و جایگزین‌ها', chapter: 'model', render: (i) => <CompetitorsSection index={i} /> },
+  { id: 'presence', label: 'نقشه حضور دیجیتال', chapter: 'reach', render: (i) => <PresenceSection index={i} /> },
+  { id: 'personas', label: 'پرسونای مشتری', chapter: 'reach', render: (i) => <PersonasSection index={i} /> },
+  { id: 'funnel', label: 'قیف بازاریابی و فروش', chapter: 'reach', extra: true, render: (i) => <FunnelSection index={i} /> },
+  { id: 'trust', label: 'اعتماد، امنیت و حریم خصوصی', chapter: 'reach', render: (i) => <TrustSection index={i} /> },
 ];
 
 const useActiveSection = () => {
