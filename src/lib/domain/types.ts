@@ -1,5 +1,5 @@
 /**
- * مدل داده دامنه تارنو — فاز ۱
+ * مدل داده دامنه تارنو
  * ---------------------------------------------------------------------------
  * این فایل «قرارداد داده» سامانه است و هیچ وابستگی‌ای به React یا لایه ذخیره‌سازی
  * ندارد؛ بنابراین در فازهای بعدی می‌توان درایور LocalStorage را با Supabase عوض کرد
@@ -15,7 +15,7 @@ export type UserRole = 'seller' | 'buyer' | 'admin';
 
 export interface User {
   id: ID;
-  /** نقش اصلی حساب. در فاز ۱ هر حساب یک نقش دارد (نقش دوگانه خارج از محدوده است). */
+  /** نقش اصلی حساب. در این نسخه هر حساب یک نقش دارد (نقش دوگانه خارج از محدوده است). */
   role: UserRole;
   fullName: string;
   email: string;
@@ -34,7 +34,7 @@ export interface BusinessProfile {
   businessType: string;
   province: string;
   city: string;
-  /** شماره ثبت/جواز کسب — در فاز ۱ فقط متن نمایشی و بدون استعلام واقعی است. */
+  /** شماره ثبت/جواز کسب — در این نسخه فقط متن نمایشی و بدون استعلام واقعی است. */
   registrationNo: string;
   verified: boolean;
   createdAt: ISODate;
@@ -83,7 +83,7 @@ export type ListingStatus =
 export interface ListingImage {
   id: ID;
   listingId: ID;
-  /** در فاز ۱ تصاویر به صورت dataURL در لایه داده مرورگر نگهداری می‌شوند. */
+  /** در این نسخه تصاویر به صورت dataURL در لایه داده مرورگر نگهداری می‌شوند. */
   src: string;
   caption: string;
   /** تصویری که عیب/ایراد پارچه را مستند می‌کند (الزام شفافیت کیفی تارنو). */
@@ -178,7 +178,7 @@ export interface PurchaseRequest {
 export interface PriceOffer {
   id: ID;
   requestId: ID;
-  /** سازنده پیشنهاد: در فاز ۱ فقط فروشنده پیشنهاد نهایی می‌دهد. */
+  /** سازنده پیشنهاد: در این نسخه فقط فروشنده پیشنهاد نهایی می‌دهد. */
   byUserId: ID;
   unitPrice: number;
   quantity: number;

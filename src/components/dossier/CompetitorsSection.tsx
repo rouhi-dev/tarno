@@ -195,7 +195,7 @@ export const CompetitorsSection = ({ index }: { index: number }) => {
                         </ul>
                       </div>
                       <div className="rounded-lg border border-pine-700/25 bg-pine-100 p-3">
-                        <p className="label-eyebrow mb-1.5">کار راستی‌آزمایی فاز ۲</p>
+                        <p className="label-eyebrow mb-1.5">کار راستی‌آزمایی</p>
                         <p className="text-[12px] leading-7 text-body">{c.verificationTask}</p>
                       </div>
                     </div>

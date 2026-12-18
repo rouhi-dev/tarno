@@ -1,5 +1,5 @@
 /**
- * طبقه‌بندی ایده و مرزبندی فرایندهای برخط/برون‌خط (الزام ۴ بخش الف فاز ۱)
+ * طبقه‌بندی ایده و مرزبندی فرایندهای برخط/برون‌خط 
  * + انطباق با مفاهیم فصل ۱ کتاب مرجع درس.
  */
 
@@ -47,7 +47,7 @@ export interface ProcessStep {
   zone: ProcessZone;
   actor: 'فروشنده' | 'خریدار' | 'سامانه' | 'هر دو طرف';
   note: string;
-  /** آیا در MVP فاز ۱ پیاده‌سازی شده است؟ */
+  /** آیا در محصول پیاده‌سازی شده است؟ */
   inPhase1: 'implemented' | 'simulated' | 'out-of-scope';
 }
 
@@ -58,7 +58,7 @@ export const PROCESS_BOUNDARY: ProcessStep[] = [
     title: 'ثبت کسب‌وکار و حساب کاربری',
     zone: 'online',
     actor: 'هر دو طرف',
-    note: 'در فاز ۱ با حساب‌های دمو؛ احراز هویت واقعی کسب‌وکار (استعلام جواز) خارج از دامنه است.',
+    note: 'در این نسخه با حساب‌های دمو؛ احراز هویت واقعی کسب‌وکار (استعلام جواز) خارج از دامنه است.',
     inPhase1: 'simulated',
   },
   {
@@ -139,7 +139,7 @@ export const PROCESS_BOUNDARY: ProcessStep[] = [
     title: 'پرداخت',
     zone: 'online',
     actor: 'خریدار',
-    note: 'در فاز ۱ فقط شبیه‌سازی‌شده (درگاه ساختگی)؛ اتصال به درگاه واقعی و دریافت وجه، ممنوع و خارج از دامنه است.',
+    note: 'در این نسخه فقط شبیه‌سازی‌شده (درگاه ساختگی)؛ اتصال به درگاه واقعی و دریافت وجه، ممنوع و خارج از دامنه است.',
     inPhase1: 'simulated',
   },
   {
@@ -148,7 +148,7 @@ export const PROCESS_BOUNDARY: ProcessStep[] = [
     title: 'بسته‌بندی، بارگیری و حمل',
     zone: 'offline',
     actor: 'فروشنده',
-    note: 'باربری و حمل پارچه کاملاً فیزیکی است؛ در فاز ۱ هیچ یکپارچه‌سازی لجستیکی وجود ندارد.',
+    note: 'باربری و حمل پارچه کاملاً فیزیکی است؛ در این نسخه هیچ یکپارچه‌سازی لجستیکی وجود ندارد.',
     inPhase1: 'out-of-scope',
   },
   {
@@ -169,9 +169,9 @@ export const ZONE_LABEL: Record<ProcessZone, string> = {
 };
 
 export const PHASE1_LABEL: Record<ProcessStep['inPhase1'], string> = {
-  implemented: 'پیاده‌سازی کامل در فاز ۱',
-  simulated: 'شبیه‌سازی‌شده در فاز ۱',
-  'out-of-scope': 'خارج از دامنه فاز ۱',
+  implemented: 'پیاده‌سازی کامل',
+  simulated: 'شبیه‌سازی‌شده',
+  'out-of-scope': 'خارج از دامنه این نسخه',
 };
 
 export const BOUNDARY_INSIGHT =

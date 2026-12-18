@@ -1,6 +1,6 @@
 /**
- * گزارش فنی — شناسنامه سناریوها، مدل داده، نتیجه آزمون‌ها و چک‌لیست انطباق
- * با الزامات فاز ۱ صورت پروژه.
+ * گزارش محصول — شناسنامه سناریوها، مدل داده، نتیجه آزمون‌ها و چک‌لیست انطباق
+ * با الزامات چهار فاز پروژه.
  */
 
 import { useState } from 'react';
@@ -44,6 +44,7 @@ const ENTITIES = [
       'reservedQuantity',
       'soldQuantity',
       'minOrderQuantity',
+      'volumeTiers[]',
       'qualityGrade',
       'status',
     ],
@@ -70,8 +71,20 @@ const ENTITIES = [
   {
     name: 'Order',
     purpose: 'سفارش ایجادشده پس از تأیید خریدار؛ نقطه رزرو موجودی',
-    keyFields: ['code', 'requestId', 'quantity', 'unitPrice', 'totalAmount', 'status'],
-    relations: '۱ به ۱ با PurchaseRequest؛ ۱ به چند با Payment و OrderHistory',
+    keyFields: [
+      'code',
+      'requestId',
+      'quantity',
+      'listUnitPrice',
+      'volumeDiscountPercent',
+      'unitPrice',
+      'totalAmount',
+      'platformFee',
+      'status',
+      'shippedAt',
+      'deliveredAt',
+    ],
+    relations: '۱ به ۱ با PurchaseRequest؛ ۱ به چند با Payment، OrderHistory و DealRating',
   },
   {
     name: 'Payment',
@@ -92,6 +105,30 @@ const ENTITIES = [
     relations: 'متعلق به یک Order',
   },
   {
+    name: 'Proforma',
+    purpose: 'پیش‌فاکتور صادرشده با مقادیر منجمد لحظه صدور',
+    keyFields: ['code', 'orderId', 'issuedAt', 'validUntil', 'snapshot'],
+    relations: '۱ به ۱ با Order؛ پس از صدور تغییر نمی‌کند',
+  },
+  {
+    name: 'SourcingRequest',
+    purpose: 'اعلام نیاز خرید از سوی خریدار (جریان معکوس بازارگاه)',
+    keyFields: ['code', 'buyerId', 'categoryId', 'quantity', 'maxUnitPrice', 'minQualityGrade', 'deadline', 'status'],
+    relations: 'متعلق به User (خریدار) و FabricCategory؛ ۱ به چند با SupplyOffer',
+  },
+  {
+    name: 'SupplyOffer',
+    purpose: 'پیشنهاد تأمین فروشنده به یک اعلام نیاز، با ارجاع به آگهی واقعی',
+    keyFields: ['code', 'sourcingRequestId', 'listingId', 'quantity', 'unitPrice', 'status', 'purchaseRequestId'],
+    relations: 'متعلق به SourcingRequest و FabricListing؛ در صورت پذیرش به PurchaseRequest وصل می‌شود',
+  },
+  {
+    name: 'DealRating',
+    purpose: 'امتیاز دوطرفه پس از تأیید تحویل',
+    keyFields: ['orderId', 'byUserId', 'toUserId', 'byRole', 'score', 'comment'],
+    relations: 'متعلق به یک Order؛ حداکثر یک رکورد برای هر طرف معامله',
+  },
+  {
     name: 'FieldInterview',
     purpose: 'رکورد مصاحبه اعتبارسنجی با برچسب منبع (میدانی یا نمونه قالب)',
     keyFields: ['alias', 'side', 'provenance', 'verdicts', 'hoursPerDeal'],
@@ -103,38 +140,63 @@ const ENTITIES = [
 
 const CHECKLIST = [
   {
-    group: 'بخش الف — الزامات پایه',
+    group: 'فاز ۱ — کشف مسئله و استقرار اولیه',
     items: [
-      { req: 'صفحه فرود اولیه: عنوان کسب‌وکار، بیانیه ارزش، مخاطب هدف، دکمه‌های فراخوان', where: 'صفحه نخست', status: 'done' },
-      { req: 'تبیین اصطکاک و صورت‌بندی مسئله', where: 'پرونده ← لوح ۲', status: 'done' },
-      { req: 'ارزیابی ایده با پرسش‌های هشت‌گانه درس', where: 'پرونده ← لوح ۶', status: 'done' },
-      { req: 'طبقه‌بندی ایده و مرزبندی فرایند برخط از فیزیکی', where: 'پرونده ← لوح ۷', status: 'done' },
-      { req: 'کاربرد مفاهیم فصل ۱ کتاب مرجع (غنا و تراکم اطلاعات)', where: 'پرونده ← لوح ۸', status: 'done' },
+      { req: 'صفحه فرود: عنوان کسب‌وکار، بیانیه ارزش، مخاطب هدف و فراخوان اقدام', where: 'صفحه نخست', status: 'done' },
+      { req: 'تبیین اصطکاک و صورت‌بندی مسئله', where: 'پرونده ← صورت‌بندی مسئله', status: 'done' },
+      { req: 'پاسخ مستند به هشت پرسش ایده بالغ', where: 'پرونده ← هشت پرسش ایده بالغ', status: 'done' },
+      { req: 'طبقه‌بندی ایده و مرزبندی فرایند برخط از فیزیکی', where: 'پرونده ← طبقه‌بندی و مرزبندی', status: 'done' },
+      { req: 'استقرار برخط عمومی و ناوبری دوگانه پرونده/محصول', where: 'نوار بالای همه صفحه‌ها + راهنمای استقرار', status: 'done' },
+      { req: 'سناریوی پایه با داده اولیه ساختگی', where: 'SC-01 + داده پایه ۱۰ آگهی', status: 'done' },
+      { req: 'مزیت‌بخش: مدل اتلاف، نقشه سفر مشتری، اعتبارسنجی میدانی', where: 'پرونده ← لوح‌های ۳ تا ۵', status: 'partial' },
     ],
   },
   {
-    group: 'بخش الف — موارد تکمیلی و مزیت‌بخش',
+    group: 'فاز ۲ — ارزش، واسطه‌گری و مدل کسب‌وکار',
     items: [
-      { req: 'نمودار بصری مدل اتلاف زمان و هزینه در وضعیت سنتی', where: 'پرونده ← لوح ۳ (ماشین‌حساب تعاملی)', status: 'done' },
-      { req: 'گزارش اعتبارسنجی اولیه مبتنی بر مصاحبه میدانی', where: 'پرونده ← لوح ۵', status: 'partial' },
-      { req: 'نقشه سفر مشتری در وضعیت موجود', where: 'پرونده ← لوح ۴', status: 'done' },
+      { req: 'فرمولاسیون گزاره ارزش با الگوی استاندارد', where: 'پرونده ← ارزش پیشنهادی', status: 'done' },
+      { req: 'تحلیل ارزش کاربردی در برابر ارزش مبادله‌ای', where: 'پرونده ← ارزش پیشنهادی', status: 'done' },
+      { req: 'چهار کارکرد واسطه + تمایز از دلال + بازدارنده دور زدن پلتفرم', where: 'پرونده ← کارکردهای واسطه‌گری', status: 'done' },
+      { req: 'بوم مدل کسب‌وکار ۹ بخشی و سازگاری اجزای آن', where: 'پرونده ← بوم مدل کسب‌وکار (تعاملی)', status: 'done' },
+      { req: 'معماری جریان درآمدی با توجیه اقتصادی', where: 'پرونده ← معماری جریان درآمدی', status: 'done' },
+      { req: 'ماتریس تحلیل حداقل سه رقیب یا جایگزین', where: 'پرونده ← رقبا و جایگزین‌ها', status: 'done' },
+      { req: 'مسیر کامل تراکنشی، خطاهای ورودی و حالت‌های خالی', where: 'SC-04 تا SC-07 + حالت خالی بازارگاه', status: 'done' },
+      { req: 'مزیت‌بخش: بوم تعاملی، ماشین‌حساب صرفه و دیاگرام گردش', where: 'پرونده ← لوح‌های فصل دوم', status: 'done' },
     ],
   },
   {
-    group: 'بخش ب — الزامات پایه MVP',
+    group: 'فاز ۳ — حضور چندکاناله، بازاریابی و اعتماد',
     items: [
-      { req: 'استقرار برخط و عمومی سامانه', where: 'راهنمای استقرار در README', status: 'partial' },
-      { req: 'معماری ناوبری دوگانه (پرونده / MVP)', where: 'نوار بالای همه صفحه‌ها', status: 'done' },
-      { req: 'پیاده‌سازی نخستین سناریوی پایه با داده اولیه ساختگی', where: 'SC-01 + داده پایه ۱۰ آگهی', status: 'done' },
+      { req: 'نقشه حضور دیجیتال با توجیه نقش هر کانال', where: 'پرونده ← نقشه حضور دیجیتال', status: 'done' },
+      { req: 'حداقل دو پرسونای مستند', where: 'پرونده ← پرسونای مشتری (سه پرسونا)', status: 'done' },
+      { req: 'قیف AIDA و یک نمونه محتوای درون‌گرا', where: 'پرونده ← قیف بازاریابی و فروش', status: 'done' },
+      { req: 'سازوکارهای اعتماد، شفافیت تراکنش و حریم خصوصی', where: 'پرونده ← اعتماد، امنیت و حریم خصوصی', status: 'done' },
+      { req: 'شناسنامه رسمی سناریوها با معیار پذیرش Given-When-Then', where: 'همین صفحه ← شناسنامه سناریوها', status: 'done' },
+      { req: 'ذخیره‌سازی پایدار وضعیت‌ها با اسکیمای مشخص', where: 'LocalStorage با نسخه اسکیما + بازسازی امن', status: 'done' },
+      { req: 'اعتبارسنجی فرم‌ها و آزمون‌پذیری بدون خطای زمان اجرا', where: 'لایه اعتبارسنجی دامنه + ۱۰۸ آزمون خودکار', status: 'done' },
+      { req: 'مزیت‌بخش: شبیه‌ساز قیف، سند سئو و سیاست عودت وجه', where: 'پرونده ← قیف و حضور دیجیتال و اعتماد', status: 'done' },
     ],
   },
   {
-    group: 'الزامات مستندسازی',
+    group: 'فاز ۴ — یکپارچه‌سازی، ارزیابی و تحویل',
     items: [
-      { req: 'README.md با مشخصات، پشته فناوری، حساب‌های آزمایشی و راهنمای آزمون', where: 'ریشه مخزن', status: 'done' },
-      { req: 'AI_DISCLOSURE.md', where: 'ریشه مخزن', status: 'done' },
-      { req: 'پوشه docs/ با اسناد مهندسی', where: 'docs/', status: 'done' },
-      { req: 'تاریخچه کامیت منظم در گیت‌هاب', where: 'تاریخچه موضوعی + برچسب v1.0-phase1', status: 'done' },
+      { req: 'روایت مسیر توسعه با زبان تردید و تفکیک شواهد از فرض', where: 'پرونده ← روایت مسیر و بازنگری فرض‌ها', status: 'done' },
+      { req: 'گزارش سیر تحول و بازنگری سناریوها', where: 'پرونده ← سیر تحول و ماتریس سناریوها', status: 'done' },
+      { req: 'ماتریس نهایی حداقل ۱۰ سناریوی فعال با برچسب وضعیت', where: 'پرونده ← ماتریس سناریوها (۱۱ سناریو)', status: 'done' },
+      { req: 'نقشه راه سه و شش ماهه، گلوگاه‌ها و ریسک‌ها', where: 'پرونده ← نقشه راه، ریسک و سنجه‌ها', status: 'done' },
+      { req: 'یکپارچه‌سازی حداقل ۱۰ سناریوی تجاری بدون خطا', where: 'SC-01 تا SC-11', status: 'done' },
+      { req: 'داده پایه غنی و تفکیک نقش‌های کاربری', where: 'داده پایه + سه نقش فروشنده، خریدار و مدیر', status: 'done' },
+      { req: 'مشخصات حساب‌های آزمایشی در README', where: 'ریشه مخزن ← README.md', status: 'done' },
+      { req: 'مزیت‌بخش: داشبورد سنجه‌ها و گزارش تطبیقی فرضیه‌ها', where: 'پرونده ← نقشه راه، ریسک و سنجه‌ها', status: 'done' },
+    ],
+  },
+  {
+    group: 'الزامات مهندسی و مستندسازی',
+    items: [
+      { req: 'README.md با پشته فناوری، راه‌اندازی محلی، حساب‌های آزمایشی و راهنمای آزمون', where: 'ریشه مخزن', status: 'done' },
+      { req: 'AI_DISCLOSURE.md منطبق بر الگو', where: 'ریشه مخزن', status: 'done' },
+      { req: 'پوشه docs/ با SRS، ADR، مدل داده و نتیجه آزمون', where: 'docs/', status: 'done' },
+      { req: 'تاریخچه کامیت منظم، تگ فازها و خط لوله استقرار خودکار', where: 'گیت‌هاب + GitHub Actions', status: 'done' },
     ],
   },
 ];
@@ -159,13 +221,13 @@ export const Report = () => {
     { key: 'scenarios', label: `شناسنامه سناریوها (${faNum(SCENARIOS.length)})` },
     { key: 'data', label: `مدل داده (${faNum(ENTITIES.length)} موجودیت)` },
     { key: 'tests', label: `موارد آزمون (${faNum(TEST_CASES.length)})` },
-    { key: 'checklist', label: 'چک‌لیست انطباق فاز ۱' },
+    { key: 'checklist', label: 'چک‌لیست انطباق چهار فاز' },
   ] as const;
 
   return (
     <main className="mx-auto max-w-[1180px] px-4 py-10">
       <Reveal>
-        <span className="label-eyebrow">گزارش فنی فاز ۱</span>
+        <span className="label-eyebrow">گزارش محصول</span>
         <h1 className="mt-2 font-display text-[34px] font-bold leading-tight text-ink">
           سناریوها، مدل داده و نتیجه آزمون‌ها
         </h1>
@@ -237,7 +299,7 @@ export const Report = () => {
                   </span>
                   <span className="text-[14.5px] font-semibold text-ink">{s.title}</span>
                   <Badge tone="outline">{s.role}</Badge>
-                  {s.isBaseline && <Badge tone="clay">سناریوی پایه فاز ۱</Badge>}
+                  {s.isBaseline && <Badge tone="clay">سناریوی پایه</Badge>}
                   <span aria-hidden className="ms-auto text-[16px] text-muted">
                     {open ? '−' : '+'}
                   </span>
@@ -322,10 +384,10 @@ export const Report = () => {
 
           <div className="mt-2">
             <Note kind="honest" title="مرز دامنه سناریوها">
-              صورت پروژه برای فاز ۱ «پیاده‌سازی نخستین سناریوی پایه» را خواسته است. سناریوی پایه
-              این تحویل SC-01 است و شش سناریوی دیگر برای بسته شدن یک چرخه تجاری کامل و قابل آزمون
-              اضافه شده‌اند. گسترش به ۱۰ سناریوی مستقل، تحویل‌دادنی فاز ۴ است و عامدانه در این فاز
-              انجام نشده.
+              سناریوی پایه سامانه SC-01 است و SC-02 تا SC-07 زنجیره معامله را از ثبت شناسنامه فنی
+              تا تسویه می‌بندند. SC-08 تا SC-11 روی همان زنجیره سوار شده‌اند و مسیر موازی نساخته‌اند؛
+              برای نمونه، پذیرش پیشنهاد تأمین در SC-10 دوباره به همان چرخه درخواست و سفارش می‌رسد.
+              آنچه عامدانه ساخته نشده، در پایان همین صفحه فهرست شده است.
             </Note>
           </div>
         </div>
@@ -490,7 +552,7 @@ export const Report = () => {
           </div>
 
           <div className="rounded-card border border-dashed border-line-strong bg-surface p-5">
-            <h3 className="mb-3 text-[15px] font-bold text-ink">خارج از دامنه فاز ۱</h3>
+            <h3 className="mb-3 text-[15px] font-bold text-ink">خارج از دامنه این نسخه</h3>
             <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {OUT_OF_SCOPE.map((o) => (
                 <div key={o.title} className="rounded-lg border border-line bg-raised p-3">
@@ -505,7 +567,7 @@ export const Report = () => {
 
       <div className="mt-8 flex flex-wrap gap-3">
         <Link to="/dossier">
-          <Button variant="secondary">بازگشت به پرونده تحلیلی</Button>
+          <Button variant="secondary">بازگشت به پرونده کسب‌وکار</Button>
         </Link>
         <Link to="/mvp">
           <Button>اجرای سناریوها در محصول</Button>

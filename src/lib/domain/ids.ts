@@ -1,4 +1,4 @@
-/** تولید شناسه و کد انسانی. در فاز ۱ نیازی به UUID رمزنگارانه نیست. */
+/** تولید شناسه و کد انسانی. در این نسخه نیازی به UUID رمزنگارانه نیست. */
 
 export const uid = (prefix: string): string =>
   `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;

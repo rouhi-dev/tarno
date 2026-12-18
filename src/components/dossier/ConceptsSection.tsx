@@ -125,7 +125,7 @@ export const ConceptsSection = ({ index }: { index: number }) => {
             <div className="mt-auto border-t border-line pt-3">
               <p className="label-eyebrow mb-1">ردپا در MVP</p>
               <p className="text-[12px] text-pine-700">
-                {active.mvpTrace ?? 'در فاز ۱ پیاده‌سازی مستقیمی ندارد.'}
+                {active.mvpTrace ?? 'در این نسخه پیاده‌سازی مستقیمی ندارد.'}
               </p>
             </div>
           </article>

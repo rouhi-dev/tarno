@@ -134,7 +134,7 @@ export const ProblemSection = ({ index }: { index: number }) => {
                         </p>
                       ) : (
                         <p className="mt-2.5 border-t border-line pt-2 text-[11.5px] text-muted">
-                          این اصطکاک در فاز ۱ پیاده‌سازی مستقیمی ندارد.
+                          این اصطکاک در این نسخه پیاده‌سازی مستقیمی ندارد.
                         </p>
                       )}
                     </div>
