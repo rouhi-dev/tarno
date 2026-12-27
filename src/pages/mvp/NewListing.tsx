@@ -193,7 +193,7 @@ export const NewListing = () => {
       tone: 'success',
       title: `آگهی ${res.data.code} ثبت شد`,
       detail: submitForReview
-        ? 'آگهی برای داوری مدیر سامانه ارسال شد. با حساب admin@tarno.ir آن را تأیید کنید.'
+        ? 'آگهی برای داوری مدیر سامانه ارسال شد؛ پس از تأیید در بازار پارچه دیده می‌شود.'
         : 'آگهی به صورت پیش‌نویس ذخیره شد.',
     });
     navigate('/mvp/seller');

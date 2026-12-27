@@ -318,7 +318,7 @@ export const SourcingBoard = () => {
       <Note kind="warn" title="برای استفاده از تابلوی نیاز، وارد شوید">
         خریدار می‌تواند نیاز خرید ثبت کند و فروشنده از آگهی‌های فعال خود پیشنهاد بدهد.{' '}
         <Link to="/mvp/login" className="text-pine-700 underline">
-          ورود با حساب دمو
+          ورود به سامانه
         </Link>
       </Note>
     );
