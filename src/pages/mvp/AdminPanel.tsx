@@ -1,7 +1,8 @@
 /** SC-02 — پنل داوری مدیر سامانه + پایش سلامت داده. */
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
 import { useStore } from '../../lib/store/StoreProvider';
 import { auditInventory } from '../../lib/domain/queries';
 import { moderateListing } from '../../lib/domain/services';
@@ -22,6 +23,7 @@ import { faAgo, faNum, qty, toman } from '../../lib/format';
 
 export const AdminPanel = () => {
   const { db, currentUser, run, notify } = useStore();
+  const navigate = useNavigate();
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -31,7 +33,7 @@ export const AdminPanel = () => {
       <Note kind="warn" title="دسترسی محدود">
         این پنل تنها برای مدیر سامانه در دسترس است.{' '}
         <Link to="/mvp/login" className="text-pine-700 underline">
-          ورود با حساب admin@tarno.ir
+          ورود با حساب مدیر
         </Link>
       </Note>
     );
@@ -237,7 +239,13 @@ export const AdminPanel = () => {
 
       {/* نمای کلی آگهی‌ها */}
       <div className="flex flex-col gap-3">
-        <h2 className="text-[15px] font-bold text-ink">همه آگهی‌های سامانه</h2>
+        <div>
+          <h2 className="text-[15px] font-bold text-ink">همه آگهی‌های سامانه</h2>
+          <p className="mt-1 text-[12px] text-muted">
+            روی هر ردیف کلیک کنید (یا با صفحه‌کلید Enter بزنید) تا جزئیات کامل آگهی و اقدام‌های
+            مدیریتی آن باز شود.
+          </p>
+        </div>
         <div className="thin-scroll overflow-x-auto rounded-card border border-line bg-surface">
           <table className="w-full min-w-[760px] text-[12.5px]">
             <thead>
@@ -255,13 +263,29 @@ export const AdminPanel = () => {
             <tbody>
               {db.listings.map((l) => {
                 const profile = db.businessProfiles.find((p) => p.ownerUserId === l.sellerId);
+                const open = () => navigate(`/mvp/admin/listing/${l.id}`);
                 return (
-                  <tr key={l.id} className="border-b border-line last:border-0">
-                    <td className="num p-3 text-ink">{l.code}</td>
+                  <tr
+                    key={l.id}
+                    onClick={open}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        open();
+                      }
+                    }}
+                    tabIndex={0}
+                    role="link"
+                    aria-label={`جزئیات آگهی ${l.code} — ${l.title}`}
+                    title="برای دیدن جزئیات کلیک کنید"
+                    className="cursor-pointer border-b border-line transition-colors last:border-0 hover:bg-raised focus-visible:bg-raised"
+                  >
+                    <td className="num p-3 font-medium text-ink">{l.code}</td>
                     <td className="p-3">
-                      <Link to={`/mvp/listing/${l.id}`} className="text-body hover:text-pine-700">
+                      <span className="flex items-center gap-1.5 text-body">
                         {l.title}
-                      </Link>
+                        <ChevronLeft size={14} aria-hidden className="shrink-0 text-muted" />
+                      </span>
                     </td>
                     <td className="p-3 text-muted">{profile?.businessName ?? '—'}</td>
                     <td className="num p-3">{faNum(l.totalQuantity)}</td>

@@ -17,13 +17,46 @@ export interface User {
   id: ID;
   /** نقش اصلی حساب. در این نسخه هر حساب یک نقش دارد (نقش دوگانه خارج از محدوده است). */
   role: UserRole;
+  /** شناسه ورود؛ حروف لاتین، رقم، نقطه، خط تیره و زیرخط. */
+  username: string;
   fullName: string;
+  /** ایمیل تماس — اختیاری و فقط برای ارتباط؛ ورود با نام کاربری انجام می‌شود. */
   email: string;
-  /** رمز عبور نمونه فقط برای حساب‌های دمو؛ هیچ داده واقعی هویتی ذخیره نمی‌شود. */
-  password: string;
+  /**
+   * رمز عبور هرگز به صورت متن ساده ذخیره نمی‌شود: فقط نمک و خلاصه درهم‌سازی‌شده
+   * نگه داشته می‌شود (lib/domain/crypto.ts).
+   */
+  passwordSalt: string;
+  passwordHash: string;
   phone: string;
   businessProfileId: ID | null;
   createdAt: ISODate;
+}
+
+/* --------------------- تأیید شماره موبایل (ثبت‌نام) --------------------- */
+
+/**
+ * رکورد تأیید شماره موبایل.
+ *
+ * در این نسخه سرویس پیامکی وجود ندارد؛ کد یک‌بارمصرف در خود سامانه ساخته و با
+ * برچسب صریح «حالت نمایشی» به کاربر نشان داده می‌شود. خودِ کد ذخیره نمی‌شود،
+ * فقط خلاصه درهم‌سازی‌شده آن — تا ساختار داده با نسخه عملیاتی تفاوتی نکند.
+ */
+export interface PhoneVerification {
+  id: ID;
+  phone: string;
+  codeHash: string;
+  codeSalt: string;
+  /** کد نمایشی فقط در حالت دمو پر می‌شود و در نسخه عملیاتی باید خالی بماند. */
+  demoCode: string;
+  createdAt: ISODate;
+  expiresAt: ISODate;
+  /** زودترین زمان مجاز برای درخواست کد تازه */
+  resendAfter: ISODate;
+  attempts: number;
+  verified: boolean;
+  /** پس از ساخته شدن حساب، رکورد مصرف‌شده علامت می‌خورد. */
+  consumedAt: ISODate | null;
 }
 
 export interface BusinessProfile {
@@ -413,6 +446,9 @@ export interface DatabaseShape {
   inventoryTransactions: InventoryTransaction[];
   orderHistory: OrderHistory[];
   proformas: Proforma[];
+  phoneVerifications: PhoneVerification[];
+  /** اعلان‌های خوانده‌شده هر کاربر — کلید اعلان از رویداد دامنه ساخته می‌شود. */
+  notificationReads: { userId: ID; key: string; readAt: ISODate }[];
   sourcingRequests: SourcingRequest[];
   supplyOffers: SupplyOffer[];
   ratings: DealRating[];

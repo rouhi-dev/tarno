@@ -18,8 +18,9 @@ import type {
 } from '../domain/types';
 import { fabricSwatch, defectSwatch, type WeavePattern } from './swatch';
 import { HYPOTHESES, SAMPLE_INTERVIEWS } from '../content/validation';
+import { hashPassword } from '../domain/crypto';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** تاریخ آینده — برای مهلت اعلام نیاز */
 const isoFuture = (daysAhead: number, hour = 18): string => {
@@ -97,13 +98,29 @@ export const CATEGORIES: FabricCategory[] = [
 
 /* ---------------------------------- کاربران -------------------------------- */
 
+/**
+ * گذرواژه مشترک حساب‌های آزمایشی.
+ *
+ * این مقدار فقط برای ساختن داده پایه به کار می‌رود و در رابط کاربری نمایش داده
+ * نمی‌شود؛ مستند آن در README است. رمز به صورت متن ساده ذخیره نمی‌شود: برای هر
+ * حساب یک نمک ثابت و خلاصه درهم‌سازی‌شده نگه داشته می‌شود.
+ */
+const DEMO_PASSWORD = 'tarno1234';
+
+/** نمک ثابت برای داده پایه تا خروجی Seed میان اجراها یکسان بماند. */
+const demoCredential = (salt: string) => ({
+  passwordSalt: salt,
+  passwordHash: hashPassword(DEMO_PASSWORD, salt),
+});
+
 export const USERS: User[] = [
   {
     id: 'usr_seller_1',
     role: 'seller',
+    username: 'seller1',
     fullName: 'مهدی رستگار',
     email: 'seller@tarno.ir',
-    password: 'tarno1234',
+    ...demoCredential('s1salt0000000001'),
     phone: '۰۹۱۳۱۲۳۴۵۶۷',
     businessProfileId: 'bp_1',
     createdAt: iso(120),
@@ -111,9 +128,10 @@ export const USERS: User[] = [
   {
     id: 'usr_seller_2',
     role: 'seller',
+    username: 'seller2',
     fullName: 'سمیرا کریمی',
     email: 'seller2@tarno.ir',
-    password: 'tarno1234',
+    ...demoCredential('s2salt0000000002'),
     phone: '۰۹۱۲۲۲۲۳۳۴۴',
     businessProfileId: 'bp_2',
     createdAt: iso(95),
@@ -121,9 +139,10 @@ export const USERS: User[] = [
   {
     id: 'usr_buyer_1',
     role: 'buyer',
+    username: 'buyer1',
     fullName: 'علی موسوی',
     email: 'buyer@tarno.ir',
-    password: 'tarno1234',
+    ...demoCredential('b1salt0000000003'),
     phone: '۰۹۱۲۳۴۵۶۷۸۹',
     businessProfileId: 'bp_3',
     createdAt: iso(80),
@@ -131,9 +150,10 @@ export const USERS: User[] = [
   {
     id: 'usr_buyer_2',
     role: 'buyer',
+    username: 'buyer2',
     fullName: 'نگار حیدری',
     email: 'buyer2@tarno.ir',
-    password: 'tarno1234',
+    ...demoCredential('b2salt0000000004'),
     phone: '۰۹۳۵۱۱۱۲۲۳۳',
     businessProfileId: 'bp_4',
     createdAt: iso(60),
@@ -141,9 +161,10 @@ export const USERS: User[] = [
   {
     id: 'usr_admin',
     role: 'admin',
+    username: 'admin',
     fullName: 'ناظر سامانه تارنو',
     email: 'admin@tarno.ir',
-    password: 'tarno1234',
+    ...demoCredential('adsalt0000000005'),
     phone: '۰۲۱۳۳۳۳۴۴۵۵',
     businessProfileId: null,
     createdAt: iso(150),
@@ -745,6 +766,8 @@ export const buildSeedDatabase = (): DatabaseShape => {
     inventoryTransactions,
     orderHistory: [],
     proformas: [],
+    phoneVerifications: [],
+    notificationReads: [],
     sourcingRequests: SEED_SOURCING,
     supplyOffers: [],
     ratings: [],

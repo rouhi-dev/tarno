@@ -9,6 +9,7 @@
 import { renderToString } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { StoreProvider } from '../src/lib/store/StoreProvider.tsx';
+import { ThemeProvider } from '../src/lib/ui/theme.tsx';
 import { App } from '../src/App.tsx';
 import { buildSeedDatabase } from '../src/lib/store/seed.ts';
 
@@ -84,9 +85,11 @@ const render = (route: string, label: string) => {
   try {
     const html = renderToString(
       <MemoryRouter initialEntries={[route]}>
-        <StoreProvider>
+        <ThemeProvider>
+          <StoreProvider>
           <App />
-        </StoreProvider>
+          </StoreProvider>
+        </ThemeProvider>
       </MemoryRouter>,
     );
     if (html.length < 200) throw new Error(`خروجی رندر بسیار کوتاه است (${html.length} نویسه)`);

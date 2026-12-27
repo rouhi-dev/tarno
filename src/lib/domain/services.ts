@@ -7,6 +7,7 @@
  */
 
 import type {
+  BusinessProfile,
   DatabaseShape,
   DealRating,
   FabricListing,
@@ -16,12 +17,14 @@ import type {
   Order,
   OrderHistory,
   Payment,
+  PhoneVerification,
   PriceOffer,
   Proforma,
   PurchaseRequest,
   QualityGrade,
   SourcingRequest,
   SupplyOffer,
+  User,
   VolumeTier,
   FabricSpecs,
 } from './types';
@@ -39,15 +42,25 @@ import {
   validatePurchaseRequest,
   validateRejection,
   validateVolumeTiers,
+  validateLogin,
+  validateMobile,
+  validateSignup,
   type FieldErrors,
   type ListingDraftInput,
+  type SignupInput,
 } from './validation';
+import { hashPassword, makeOtp, makeSalt, verifyPassword } from './crypto';
 import { priceFor, sortedTiers } from './pricing';
 import { commissionFor } from '../content/economics';
 
 export type ServiceResult<T> =
   | { ok: true; db: DatabaseShape; data: T }
-  | { ok: false; errors: FieldErrors };
+  /**
+   * برخی قواعد حتی در شکست هم باید اثرشان را پایدار کنند — نمونه روشن، شمارش
+   * تلاش‌های ناموفق کد تأیید است: اگر شمارنده ذخیره نشود، سقف تلاش بی‌معنا
+   * می‌شود. در چنین مواردی سرویس، وضعیت تازه را در کنار خطا برمی‌گرداند.
+   */
+  | { ok: false; errors: FieldErrors; db?: DatabaseShape };
 
 const now = () => new Date().toISOString();
 
@@ -1024,4 +1037,301 @@ export const ratingSummary = (
   if (items.length === 0) return { average: 0, count: 0 };
   const sum = items.reduce((a, r) => a + r.score, 0);
   return { average: sum / items.length, count: items.length };
+};
+
+/* ========================================================================== */
+/* SC-12 — ثبت‌نام مرحله‌ای با تأیید شماره موبایل                              */
+/* ========================================================================== */
+
+/** مهلت اعتبار کد یک‌بارمصرف (دقیقه) */
+export const OTP_TTL_MINUTES = 2;
+/** فاصله مجاز میان دو درخواست کد (ثانیه) */
+export const OTP_RESEND_SECONDS = 60;
+/** سقف تلاش برای وارد کردن کد */
+export const OTP_MAX_ATTEMPTS = 5;
+
+/**
+ * درخواست کد تأیید برای یک شماره موبایل.
+ *
+ * مرز صریح: سرویس پیامکی وجود ندارد. کد در خود سامانه ساخته می‌شود و در رابط
+ * کاربری با برچسب «حالت نمایشی» دیده می‌شود. ساختار داده همان ساختاری است که
+ * نسخه عملیاتی لازم دارد؛ تنها فرستنده پیامک جای خالی است.
+ */
+export const requestPhoneCode = (
+  db: DatabaseShape,
+  phone: string,
+): ServiceResult<PhoneVerification> => {
+  const v = validateMobile(phone);
+  if (!v.ok) return err(v.errors);
+
+  const value = phone.trim();
+  if (db.users.some((u) => u.phone === value))
+    return err({ phone: 'برای این شماره قبلاً حساب ساخته شده است؛ وارد شوید.' });
+
+  const previous = db.phoneVerifications
+    .filter((p) => p.phone === value && !p.consumedAt)
+    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))[0];
+
+  if (previous && new Date(previous.resendAfter).getTime() > Date.now()) {
+    const wait = Math.ceil((new Date(previous.resendAfter).getTime() - Date.now()) / 1000);
+    return err({ _form: `برای درخواست کد تازه ${wait} ثانیه دیگر صبر کنید.` });
+  }
+
+  const code = makeOtp();
+  const salt = makeSalt();
+  const record: PhoneVerification = {
+    id: uid('otp'),
+    phone: value,
+    codeHash: hashPassword(code, salt),
+    codeSalt: salt,
+    demoCode: code,
+    createdAt: now(),
+    expiresAt: new Date(Date.now() + OTP_TTL_MINUTES * 60_000).toISOString(),
+    resendAfter: new Date(Date.now() + OTP_RESEND_SECONDS * 1000).toISOString(),
+    attempts: 0,
+    verified: false,
+    consumedAt: null,
+  };
+
+  // رکوردهای باز پیشین همان شماره باطل می‌شوند تا تنها یک کد فعال بماند.
+  const others = db.phoneVerifications.map((p) =>
+    p.phone === value && !p.consumedAt ? { ...p, consumedAt: now() } : p,
+  );
+
+  return {
+    ok: true,
+    data: record,
+    db: { ...db, phoneVerifications: [record, ...others] },
+  };
+};
+
+export const verifyPhoneCode = (
+  db: DatabaseShape,
+  verificationId: ID,
+  code: string,
+): ServiceResult<PhoneVerification> => {
+  const record = db.phoneVerifications.find((p) => p.id === verificationId);
+  if (!record) return err({ _form: 'درخواست تأیید یافت نشد؛ دوباره شماره را ثبت کنید.' });
+  if (record.consumedAt) return err({ _form: 'این درخواست تأیید منقضی شده است.' });
+  if (record.verified) return { ok: true, data: record, db };
+  if (new Date(record.expiresAt).getTime() < Date.now())
+    return err({ code: 'مهلت کد تمام شده است؛ کد تازه بخواهید.' });
+  if (record.attempts >= OTP_MAX_ATTEMPTS)
+    return err({ code: 'تعداد تلاش‌های مجاز تمام شد؛ کد تازه بخواهید.' });
+
+  const clean = code.trim();
+  if (!/^\d{6}$/.test(clean)) return err({ code: 'کد تأیید باید ۶ رقم باشد.' });
+
+  const matched = verifyPassword(clean, record.codeSalt, record.codeHash);
+  const next: PhoneVerification = {
+    ...record,
+    attempts: record.attempts + 1,
+    verified: matched,
+  };
+  const dbNext = { ...db, phoneVerifications: upsert(db.phoneVerifications, next) };
+
+  if (!matched) {
+    const left = OTP_MAX_ATTEMPTS - next.attempts;
+    // شمارنده تلاش حتی در شکست پایدار می‌شود تا سقف تلاش واقعاً اعمال گردد.
+    return {
+      ok: false,
+      db: dbNext,
+      errors: {
+        code:
+          left > 0
+            ? `کد وارد‌شده درست نیست. ${left} تلاش باقی مانده است.`
+            : 'کد نادرست است؛ کد تازه بخواهید.',
+      },
+    };
+  }
+
+  return { ok: true, data: next, db: dbNext };
+};
+
+export interface RegisterInput extends SignupInput {
+  verificationId: ID;
+}
+
+/**
+ * ساخت حساب کاربری پس از تأیید شماره موبایل.
+ *
+ * رمز عبور هرگز ذخیره نمی‌شود؛ تنها نمک و خلاصه درهم‌سازی‌شده آن نگه داشته
+ * می‌شود. نقش حساب فقط «خریدار» یا «فروشنده» است: نقش مدیر سامانه از مسیر
+ * ثبت‌نام عمومی قابل گرفتن نیست.
+ */
+export const registerAccount = (
+  db: DatabaseShape,
+  input: RegisterInput,
+): ServiceResult<User> => {
+  const record = db.phoneVerifications.find((p) => p.id === input.verificationId);
+  if (!record || !record.verified || record.consumedAt)
+    return err({ _form: 'شماره موبایل تأیید نشده است؛ مراحل ثبت‌نام را از ابتدا انجام دهید.' });
+
+  const v = validateSignup(
+    input,
+    db.users.map((u) => u.username.toLowerCase()),
+  );
+  if (!v.ok) return err(v.errors);
+
+  if (db.users.some((u) => u.phone === record.phone))
+    return err({ _form: 'برای این شماره قبلاً حساب ساخته شده است.' });
+
+  const salt = makeSalt();
+  const profileId = uid('bp');
+  const user: User = {
+    id: uid('usr'),
+    role: input.role === 'seller' ? 'seller' : 'buyer',
+    username: input.username.trim().toLowerCase(),
+    fullName: input.fullName.trim(),
+    email: '',
+    passwordSalt: salt,
+    passwordHash: hashPassword(input.password, salt),
+    phone: record.phone,
+    businessProfileId: profileId,
+    createdAt: now(),
+  };
+
+  const profile: BusinessProfile = {
+    id: profileId,
+    ownerUserId: user.id,
+    businessName: input.businessName.trim(),
+    businessType: input.role === 'seller' ? 'عرضه‌کننده موجودی مازاد' : 'خریدار صنفی',
+    province: '',
+    city: '',
+    registrationNo: '',
+    // نشان «تأییدشده» تنها با بررسی مدیر سامانه داده می‌شود، نه هنگام ثبت‌نام.
+    verified: false,
+    createdAt: now(),
+  };
+
+  return {
+    ok: true,
+    data: user,
+    db: {
+      ...db,
+      users: [...db.users, user],
+      businessProfiles: [...db.businessProfiles, profile],
+      phoneVerifications: upsert(db.phoneVerifications, { ...record, consumedAt: now() }),
+    },
+  };
+};
+
+/* ========================================================================== */
+/* SC-13 — ویرایش پروفایل کسب‌وکار و تغییر رمز عبور                            */
+/* ========================================================================== */
+
+export const updateBusinessProfile = (
+  db: DatabaseShape,
+  userId: ID,
+  input: { businessName: string; businessType: string; province: string; city: string },
+): ServiceResult<BusinessProfile> => {
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return err({ _form: 'حساب کاربری یافت نشد.' });
+
+  const errors: FieldErrors = {};
+  if (input.businessName.trim().length < 3) errors.businessName = 'نام کسب‌وکار را وارد کنید.';
+  if (input.businessType.trim().length < 3) errors.businessType = 'نوع فعالیت را وارد کنید.';
+  if (Object.keys(errors).length > 0) return err(errors);
+
+  const existing = db.businessProfiles.find((b) => b.ownerUserId === userId);
+  const profile: BusinessProfile = existing
+    ? {
+        ...existing,
+        businessName: input.businessName.trim(),
+        businessType: input.businessType.trim(),
+        province: input.province.trim(),
+        city: input.city.trim(),
+      }
+    : {
+        id: uid('bp'),
+        ownerUserId: userId,
+        businessName: input.businessName.trim(),
+        businessType: input.businessType.trim(),
+        province: input.province.trim(),
+        city: input.city.trim(),
+        registrationNo: '',
+        verified: false,
+        createdAt: now(),
+      };
+
+  return {
+    ok: true,
+    data: profile,
+    db: {
+      ...db,
+      businessProfiles: existing
+        ? upsert(db.businessProfiles, profile)
+        : [...db.businessProfiles, profile],
+      users: existing ? db.users : upsert(db.users, { ...user, businessProfileId: profile.id }),
+    },
+  };
+};
+
+export const changePassword = (
+  db: DatabaseShape,
+  userId: ID,
+  input: { current: string; next: string; repeat: string },
+): ServiceResult<ID> => {
+  const user = db.users.find((u) => u.id === userId);
+  if (!user) return err({ _form: 'حساب کاربری یافت نشد.' });
+
+  if (!verifyPassword(input.current, user.passwordSalt, user.passwordHash))
+    return err({ current: 'رمز عبور فعلی درست نیست.' });
+
+  const errors: FieldErrors = {};
+  if (input.next.length < 8) errors.next = 'رمز تازه باید دست‌کم ۸ نویسه باشد.';
+  else if (!/[a-zA-Z]/.test(input.next) || !/\d/.test(input.next))
+    errors.next = 'رمز تازه باید هم حرف و هم رقم داشته باشد.';
+  if (input.next !== input.repeat) errors.repeat = 'تکرار رمز تازه یکسان نیست.';
+  if (input.next === input.current) errors.next = 'رمز تازه با رمز فعلی یکسان است.';
+  if (Object.keys(errors).length > 0) return err(errors);
+
+  const salt = makeSalt();
+  const updated: User = {
+    ...user,
+    passwordSalt: salt,
+    passwordHash: hashPassword(input.next, salt),
+  };
+  return { ok: true, data: user.id, db: { ...db, users: upsert(db.users, updated) } };
+};
+
+/** احراز هویت: نام کاربری + رمز عبور. مقایسه روی خلاصه درهم‌سازی‌شده انجام می‌شود. */
+export const authenticate = (
+  db: DatabaseShape,
+  username: string,
+  password: string,
+): ServiceResult<User> => {
+  const v = validateLogin(username, password);
+  if (!v.ok) return err(v.errors);
+
+  const user = db.users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
+  // پیام خطا عمداً یکسان است تا وجود یا نبود نام کاربری فاش نشود.
+  const invalid = { _form: 'نام کاربری یا رمز عبور نادرست است.' };
+  if (!user) return err(invalid);
+  if (!verifyPassword(password, user.passwordSalt, user.passwordHash)) return err(invalid);
+
+  return { ok: true, data: user, db: { ...db, session: { userId: user.id } } };
+};
+
+/* ========================================================================== */
+/* اعلان‌ها — ثبت «خوانده شد»                                                 */
+/* ========================================================================== */
+
+export const markNotificationsRead = (
+  db: DatabaseShape,
+  userId: ID,
+  keys: string[],
+): ServiceResult<number> => {
+  const existing = new Set(
+    db.notificationReads.filter((r) => r.userId === userId).map((r) => r.key),
+  );
+  const fresh = keys
+    .filter((key) => !existing.has(key))
+    .map((key) => ({ userId, key, readAt: now() }));
+  if (fresh.length === 0) return { ok: true, data: 0, db };
+  return {
+    ok: true,
+    data: fresh.length,
+    db: { ...db, notificationReads: [...db.notificationReads, ...fresh] },
+  };
 };

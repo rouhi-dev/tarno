@@ -15,6 +15,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from '../src/App.tsx';
 import { StoreProvider } from '../src/lib/store/StoreProvider.tsx';
+import { ThemeProvider } from '../src/lib/ui/theme.tsx';
 import { buildSeedDatabase, SCHEMA_VERSION } from '../src/lib/store/seed.ts';
 import * as svc from '../src/lib/domain/services.ts';
 import type { DatabaseShape } from '../src/lib/domain/types.ts';
@@ -44,9 +45,11 @@ const mount = async (route: string) => {
   await act(async () => {
     root.render(
       <MemoryRouter initialEntries={[route]}>
-        <StoreProvider>
+        <ThemeProvider>
+          <StoreProvider>
           <App />
-        </StoreProvider>
+          </StoreProvider>
+        </ThemeProvider>
       </MemoryRouter>,
     );
   });
@@ -91,16 +94,20 @@ console.log('\n=== آزمون یکپارچه رابط کاربری (jsdom) ===\n
 /* UI-01 — ورود با حساب دمو                                                   */
 /* ========================================================================== */
 
-await test('UI-01', 'ورود سریع با حساب فروشنده و نمایش داشبورد', async () => {
+await test('UI-01', 'ورود با نام کاربری و رمز، کاربر را به محیط نقش خودش می‌برد', async () => {
   seedWithSession(null);
   await mount('/mvp/login');
-  assert(hasText('ورود سریع با حساب‌های دمو'), 'صفحه ورود نمایش داده نشد');
+  assert(hasText('ورود به تارنو'), 'صفحه ورود نمایش داده نشد');
 
-  const buttons = [...document.querySelectorAll('button')].filter((b) =>
-    (b.textContent ?? '').includes('ورود با این حساب'),
-  );
-  assert(buttons.length >= 5, 'دکمه‌های ورود سریع برای همه حساب‌ها وجود ندارد');
-  await interact(() => click(buttons[0])); // seller@tarno.ir
+  // هیچ نام کاربری یا رمزی نباید در رابط کاربری دیده شود
+  assert(!hasText('tarno1234'), 'رمز عبور نباید در صفحه ورود نمایش داده شود');
+  assert(!hasText('seller1'), 'نام کاربری نمونه نباید در صفحه ورود نمایش داده شود');
+
+  await interact(() => fill('login-username', 'seller1'));
+  await interact(() => fill('login-pass', 'tarno1234'));
+  const submit = document.querySelector('form button[type="submit"]');
+  assert(!!submit, 'دکمه ارسال فرم ورود پیدا نشد');
+  await interact(() => click(submit!));
 
   assert(readDb().session.userId === 'usr_seller_1', 'نشست فروشنده ثبت نشد');
   assert(hasText('نساجی رستگار'), 'داشبورد فروشنده پس از ورود نمایش داده نشد');
@@ -108,19 +115,39 @@ await test('UI-01', 'ورود سریع با حساب فروشنده و نمای�
 });
 
 /* ========================================================================== */
+/* UI-01ب — رمز عبور به صورت متن ساده ذخیره نمی‌شود                            */
+/* ========================================================================== */
+
+await test('UI-01ب', 'رمز عبور در لایه داده به صورت متن ساده نگه داشته نمی‌شود', async () => {
+  seedWithSession(null);
+  await mount('/mvp/login');
+  const raw = localStorage.getItem(STORAGE_KEY) ?? '';
+  assert(!raw.includes('tarno1234'), 'رمز عبور نباید در حافظه مرورگر به صورت متن ساده باشد');
+  const user = readDb().users.find((u) => u.username === 'seller1');
+  assert(!!user?.passwordHash && user.passwordHash.length === 64, 'خلاصه درهم‌سازی رمز ثبت نشده است');
+  assert(!!user?.passwordSalt, 'نمک رمز ثبت نشده است');
+  await unmount();
+});
+
+/* ========================================================================== */
 /* UI-02 — ورود نامعتبر                                                       */
 /* ========================================================================== */
 
-await test('UI-02', 'ورود با گذرواژه نادرست پیام خطا می‌دهد و نشست نمی‌سازد', async () => {
+await test('UI-02', 'ورود با رمز نادرست پیام خطا می‌دهد و نشست نمی‌سازد', async () => {
   seedWithSession(null);
   await mount('/mvp/login');
-  await interact(() => fill('login-email', 'seller@tarno.ir'));
+  await interact(() => fill('login-username', 'seller1'));
   await interact(() => fill('login-pass', 'wrong-password'));
   const submit = document.querySelector('form button[type="submit"]');
   assert(!!submit, 'دکمه ارسال فرم ورود پیدا نشد');
   await interact(() => click(submit!));
-  assert(hasText('ایمیل یا گذرواژه نادرست است'), 'پیام خطای ورود نمایش داده نشد');
+  assert(hasText('نام کاربری یا رمز عبور نادرست است'), 'پیام خطای ورود نمایش داده نشد');
   assert(readDb().session.userId === null, 'نشست نباید ساخته شود');
+
+  // پیام خطا نباید فاش کند که نام کاربری وجود دارد یا نه
+  await interact(() => fill('login-username', 'no-such-user'));
+  await interact(() => click(submit!));
+  assert(hasText('نام کاربری یا رمز عبور نادرست است'), 'پیام خطا برای کاربر ناموجود یکسان نیست');
   await unmount();
 });
 
@@ -408,8 +435,13 @@ await test('UI-10', 'بازنشانی داده پایه همه تغییرها ر
   await interact(() => click(mustButton('تأیید و انتشار')));
   assert(readDb().listings.find((l) => l.code === 'TRN-1009')!.status === 'active', 'تأیید اعمال نشد');
 
-  await interact(() => click(mustButton('ابزار داده و سلامت')));
+  await unmount();
+
+  // ابزار داده به پنل مدیر منتقل شده است و بازنشانی، گام تأیید دارد
+  await mount('/mvp/admin/data');
+  assert(hasText('ابزار داده و سلامت'), 'صفحه ابزار داده باز نشد');
   await interact(() => click(mustButton('بازنشانی داده پایه')));
+  await interact(() => click(mustButton('بله، همه داده بازنشانی شود')));
 
   const db = readDb();
   assert(
@@ -669,15 +701,26 @@ await test('UI-20', 'پیوند مستقیم به یک لوح و بازگشت ا
   assert(document.getElementById('journey') !== null, 'لوح نقشه سفر در صفحه نیست');
   await unmount();
 
-  // رفتن به بخش ب و بازگشت به بخش الف، سپس کلیک روی ریل
+  // محیط کاری: نوار کناری جای نوار بالایی معرفی را گرفته است
   await mount('/mvp');
-  assert(hasText('محیط عملیاتی تارنو'), 'بخش ب بارگذاری نشد');
+  assert(
+    document.querySelector('nav[aria-label="منوی سامانه"]') !== null,
+    'نوار کناری محیط کاری بارگذاری نشد',
+  );
+  assert(
+    !hasText('بخش ب — محصول کمینه پذیرفتنی'),
+    'ادبیات فازبندی نباید در محیط کاری دیده شود',
+  );
+  await unmount();
+
+  // بازگشت به صفحه معرفی و پیمایش ریل پرونده
+  await mount('/');
   const dossierLink = [...document.querySelectorAll('a')].find((a) =>
     (a.textContent ?? '').includes('پرونده کسب‌وکار'),
   );
-  assert(!!dossierLink, 'پیوند محیط پرونده در ناوبری پیدا نشد');
+  assert(!!dossierLink, 'پیوند پرونده کسب‌وکار در نوار بالای صفحه معرفی پیدا نشد');
   await interact(() => click(dossierLink!));
-  assert(hasText('فهرست پرونده'), 'بازگشت به بخش الف انجام نشد');
+  assert(hasText('فهرست پرونده'), 'بازگشت به پرونده کسب‌وکار انجام نشد');
 
   const rail = document.querySelector('nav[aria-label="فهرست لوح‌های پرونده"]')!;
   const items = [...rail.querySelectorAll('a')];
@@ -829,6 +872,145 @@ await test('UI-23', 'ارسال و تحویل سفارش، امتیازدهی و
     'مبلغ پیش‌فاکتور با سفارش یکی نیست',
   );
   assert(hasText('پیش‌فاکتور فروش'), 'سند پیش‌فاکتور نمایش داده نشد');
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-24 — ثبت‌نام سه‌مرحله‌ای با تأیید شماره موبایل                            */
+/* ========================================================================== */
+
+await test('UI-24', 'ثبت‌نام: شماره موبایل ← تأیید کد ← ساخت حساب', async () => {
+  seedWithSession(null);
+  await mount('/mvp/signup');
+  assert(hasText('ثبت‌نام در تارنو'), 'صفحه ثبت‌نام باز نشد');
+
+  // گام ۱ — شماره نامعتبر رد می‌شود
+  await interact(() => fill('su-phone', '12345'));
+  await interact(() => click(mustButton('دریافت کد تأیید')));
+  assert(hasText('شماره موبایل باید ۱۱ رقم'), 'اعتبارسنجی شماره موبایل انجام نشد');
+  assert(readDb().phoneVerifications.length === 0, 'برای شماره نامعتبر نباید کد ساخته شود');
+
+  // گام ۱ — شماره معتبر
+  await interact(() => fill('su-phone', '09121112233'));
+  await interact(() => click(mustButton('دریافت کد تأیید')));
+  const verification = readDb().phoneVerifications[0];
+  assert(!!verification, 'رکورد تأیید شماره ساخته نشد');
+  assert(verification.codeHash.length === 64, 'کد باید به صورت درهم‌شده ذخیره شود');
+  assert(hasText('حالت نمایشی'), 'برچسب حالت نمایشی برای کد نمایش داده نشد');
+
+  // گام ۲ — کد نادرست
+  await interact(() => fill('su-code', '000000'));
+  await interact(() => click(mustButton('تأیید شماره موبایل')));
+  assert(hasText('کد وارد‌شده درست نیست'), 'کد نادرست باید رد شود');
+  assert(readDb().phoneVerifications[0].attempts === 1, 'شمار تلاش ثبت نشد');
+
+  // گام ۲ — کد درست
+  await interact(() => fill('su-code', verification.demoCode));
+  await interact(() => click(mustButton('تأیید شماره موبایل')));
+  assert(readDb().phoneVerifications[0].verified, 'تأیید شماره ثبت نشد');
+
+  // گام ۳ — ساخت حساب
+  await interact(() => click(mustFind('فروشنده', 'button')));
+  await interact(() => fill('su-name', 'آزمون تارنو'));
+  await interact(() => fill('su-biz', 'بافندگی آزمون'));
+  await interact(() => fill('su-username', 'tester1'));
+  await interact(() => fill('su-pass', 'short'));
+  await interact(() => fill('su-pass2', 'short'));
+  await interact(() => click(mustButton('ساخت حساب کاربری')));
+  assert(hasText('رمز عبور باید دست‌کم ۸ نویسه باشد'), 'رمز کوتاه باید رد شود');
+  assert(readDb().users.length === 5, 'با ورودی نامعتبر نباید حساب ساخته شود');
+
+  await interact(() => fill('su-pass', 'tarno12345'));
+  await interact(() => fill('su-pass2', 'tarno12345'));
+  await interact(() => click(mustButton('ساخت حساب کاربری')));
+
+  const db = readDb();
+  assert(db.users.length === 6, 'حساب تازه ساخته نشد');
+  const created = db.users.find((u) => u.username === 'tester1')!;
+  assert(created.role === 'seller', 'نقش انتخاب‌شده ثبت نشد');
+  assert(created.phone === '09121112233', 'شماره تأییدشده به حساب وصل نشد');
+  assert(db.session.userId === created.id, 'کاربر پس از ثبت‌نام وارد نشد');
+  assert(db.phoneVerifications[0].consumedAt !== null, 'رکورد تأیید باید مصرف‌شده علامت بخورد');
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-25 — اعلان‌های نقش‌محور و ثبت «خوانده شد»                                 */
+/* ========================================================================== */
+
+await test('UI-25', 'اعلان‌ها از وضعیت واقعی داده ساخته و خوانده‌شده علامت می‌خورند', async () => {
+  seedWithSession('usr_seller_1');
+  await mount('/mvp/notifications');
+  // داده پایه دو درخواست خرید باز برای این فروشنده دارد
+  assert(hasText('REQ-10201') || hasText('REQ-10202'), 'اعلان درخواست خرید ساخته نشد');
+  assert(hasText('نیازمند اقدام'), 'دسته اعلان نمایش داده نشد');
+
+  await interact(() => click(mustButton('علامت زدن همه به‌عنوان خوانده‌شده')));
+  const db = readDb();
+  assert(db.notificationReads.length >= 2, 'وضعیت خوانده‌شدن اعلان‌ها ثبت نشد');
+  assert(
+    db.notificationReads.every((r) => r.userId === 'usr_seller_1'),
+    'وضعیت خوانده‌شدن باید به همان کاربر محدود باشد',
+  );
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-26 — جزئیات آگهی در پنل مدیر از مسیر کلیک روی ردیف جدول                   */
+/* ========================================================================== */
+
+await test('UI-26', 'ردیف جدول آگهی‌ها قابل کلیک است و جزئیات را باز می‌کند', async () => {
+  seedWithSession('usr_admin');
+  await mount('/mvp/admin');
+
+  const rows = [...document.querySelectorAll('tr[role="link"]')];
+  assert(rows.length >= 10, `ردیف‌های جدول باید قابل کلیک باشند، ${rows.length} ردیف پیدا شد`);
+  await unmount();
+
+  // صفحه جزئیات، اقدام داوری را در اختیار مدیر می‌گذارد
+  const pending = readDb().listings.find((l) => l.status === 'pending')!;
+  await mount(`/mvp/admin/listing/${pending.id}`);
+  assert(hasText(pending.code), 'کد آگهی در صفحه جزئیات دیده نشد');
+  assert(hasText('دفتر موجودی'), 'تفکیک موجودی در صفحه جزئیات نیست');
+  assert(hasText('شناسنامه فنی'), 'مشخصات فنی در صفحه جزئیات نیست');
+
+  await interact(() => click(mustButton('تأیید و انتشار آگهی')));
+  assert(
+    readDb().listings.find((l) => l.id === pending.id)!.status === 'active',
+    'تأیید آگهی از صفحه جزئیات انجام نشد',
+  );
+  await unmount();
+});
+
+/* ========================================================================== */
+/* UI-27 — پروفایل: ویرایش کسب‌وکار و تغییر رمز                                 */
+/* ========================================================================== */
+
+await test('UI-27', 'پروفایل، پرونده کسب‌وکار و رمز عبور را تغییر می‌دهد', async () => {
+  seedWithSession('usr_buyer_1');
+  await mount('/mvp/profile');
+  assert(hasText('پروفایل کاربری'), 'صفحه پروفایل باز نشد');
+
+  await interact(() => fill('pf-biz', 'تولیدی پوشاک آوین — شعبه دو'));
+  await interact(() => click(mustButton('ذخیره تغییرات')));
+  assert(
+    readDb().businessProfiles.find((p) => p.ownerUserId === 'usr_buyer_1')!.businessName ===
+      'تولیدی پوشاک آوین — شعبه دو',
+    'نام کسب‌وکار به‌روز نشد',
+  );
+
+  // رمز فعلی نادرست باید رد شود
+  await interact(() => fill('pf-cur', 'wrong-pass'));
+  await interact(() => fill('pf-new', 'tarno98765'));
+  await interact(() => fill('pf-rep', 'tarno98765'));
+  await interact(() => click(mustButton('تغییر رمز عبور')));
+  assert(hasText('رمز عبور فعلی درست نیست'), 'بررسی رمز فعلی انجام نشد');
+
+  const before = readDb().users.find((u) => u.id === 'usr_buyer_1')!.passwordHash;
+  await interact(() => fill('pf-cur', 'tarno1234'));
+  await interact(() => click(mustButton('تغییر رمز عبور')));
+  const after = readDb().users.find((u) => u.id === 'usr_buyer_1')!.passwordHash;
+  assert(before !== after, 'خلاصه رمز پس از تغییر باید عوض شود');
   await unmount();
 });
 

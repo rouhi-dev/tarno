@@ -1,124 +1,119 @@
-/** ورود با حساب‌های دمو — نقش‌های فروشنده، خریدار و مدیر سامانه. */
+/**
+ * ورود به سامانه — نام کاربری و رمز عبور.
+ *
+ * هیچ نام کاربری یا رمزی در این صفحه نمایش داده نمی‌شود؛ مشخصات حساب‌های
+ * آزمایشی تنها در README مخزن مستند شده است.
+ */
 
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useStore } from '../../lib/store/StoreProvider';
-import { Badge, Button, Field, FormError, Input, Note } from '../../components/ui/primitives';
+import { Button, Field, FormError, Input } from '../../components/ui/primitives';
+import { Logo } from '../../components/brand/Logo';
+import { AuthShell } from './AuthShell';
 
-const DEMO = [
-  {
-    email: 'seller@tarno.ir',
-    role: 'فروشنده',
-    desc: 'نساجی رستگار — یزد؛ دارای آگهی فعال و درخواست خرید باز',
-    to: '/mvp/seller',
-  },
-  { email: 'seller2@tarno.ir', role: 'فروشنده', desc: 'پارچه‌سرای کریمی — تهران', to: '/mvp/seller' },
-  { email: 'buyer@tarno.ir', role: 'خریدار', desc: 'تولیدی پوشاک آوین — تهران', to: '/mvp' },
-  { email: 'buyer2@tarno.ir', role: 'خریدار', desc: 'مبلمان و کالای خواب نگار — اصفهان', to: '/mvp' },
-  {
-    email: 'admin@tarno.ir',
-    role: 'مدیر سامانه',
-    desc: 'داوری آگهی‌های در انتظار تأیید',
-    to: '/mvp/admin',
-  },
-];
+const HOME_FOR_ROLE: Record<string, string> = {
+  seller: '/mvp/seller',
+  buyer: '/mvp',
+  admin: '/mvp/admin',
+};
 
 export const Login = () => {
-  const { login, notify } = useStore();
+  const { login, notify, db } = useStore();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const doLogin = (mail: string, pass: string, to: string) => {
-    const res = login(mail, pass);
-    if (!res.ok) {
-      setErrors(res.errors);
-      notify({ tone: 'error', title: 'ورود انجام نشد', detail: res.errors._form });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    const result = login(username, password);
+    setBusy(false);
+    if (!result.ok) {
+      setErrors(result.errors);
+      notify({ tone: 'error', title: 'ورود انجام نشد', detail: result.errors._form });
       return;
     }
     setErrors({});
-    notify({ tone: 'success', title: 'ورود موفق' });
-    navigate(to);
+    // نقش حساب تعیین می‌کند کاربر به کدام صفحه کاری می‌رود.
+    const user = db.users.find((u) => u.username.toLowerCase() === username.trim().toLowerCase());
+    notify({ tone: 'success', title: 'خوش آمدید' });
+    navigate(HOME_FOR_ROLE[user?.role ?? 'buyer'] ?? '/mvp');
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[400px_1fr]">
-      <div className="rounded-card border border-line bg-surface p-5">
-        <h2 className="mb-1 text-[17px] font-bold text-ink">ورود به سامانه</h2>
-        <p className="mb-5 text-[12.5px] leading-7 text-muted">
-          گذرواژه همه حساب‌های دمو: <span className="num font-medium text-ink">tarno1234</span>
-        </p>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            doLogin(email, password, '/mvp');
-          }}
-        >
-          <FormError message={errors._form} />
-          <Field label="ایمیل" htmlFor="login-email" required error={errors.email}>
-            <Input
-              id="login-email"
-              type="email"
-              dir="ltr"
-              value={email}
-              invalid={!!errors.email}
-              placeholder="seller@tarno.ir"
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </Field>
-          <Field label="گذرواژه" htmlFor="login-pass" required error={errors.password}>
+    <AuthShell
+      title="ورود به تارنو"
+      lead="برای ثبت آگهی، ارسال درخواست خرید و پیگیری سفارش‌ها وارد حساب خود شوید."
+    >
+      <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+        <FormError message={errors._form} />
+
+        <Field label="نام کاربری" htmlFor="login-username" required error={errors.username}>
+          <Input
+            id="login-username"
+            dir="ltr"
+            autoComplete="username"
+            value={username}
+            invalid={!!errors.username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+        </Field>
+
+        <Field label="رمز عبور" htmlFor="login-pass" required error={errors.password}>
+          <div className="relative">
             <Input
               id="login-pass"
-              type="password"
               dir="ltr"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
               value={password}
               invalid={!!errors.password}
               onChange={(e) => setPassword(e.target.value)}
+              className="pe-11"
             />
-          </Field>
-          <Button type="submit" size="lg">
-            ورود
-          </Button>
-        </form>
-        <div className="mt-5">
-          <Note kind="warn" title="داده هویتی واقعی ثبت نمی‌شود">
-            این حساب‌ها ساختگی و فقط برای آزمون سناریوها هستند. گذرواژه‌ها در داده نمونه به صورت
-            متن ساده نگه داشته شده‌اند چون هیچ کاربر واقعی در سامانه وجود ندارد؛ در یک محصول واقعی
-            این کار مجاز نیست و باید درهم‌سازی (Hashing) انجام شود.
-          </Note>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        <h3 className="text-[15px] font-bold text-ink">ورود سریع با حساب‌های دمو</h3>
-        {DEMO.map((d) => (
-          <div
-            key={d.email}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-4"
-          >
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="num text-[13px] font-medium text-ink" dir="ltr">
-                  {d.email}
-                </span>
-                <Badge tone={d.role === 'مدیر سامانه' ? 'clay' : 'pine'}>{d.role}</Badge>
-              </div>
-              <p className="mt-1 text-[12px] text-muted">{d.desc}</p>
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => doLogin(d.email, 'tarno1234', d.to)}>
-              ورود با این حساب
-            </Button>
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'پنهان کردن رمز عبور' : 'نمایش رمز عبور'}
+              aria-pressed={showPassword}
+              className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted transition-colors hover:text-ink"
+            >
+              {showPassword ? <EyeOff size={17} aria-hidden /> : <Eye size={17} aria-hidden />}
+            </button>
           </div>
-        ))}
-        <Note kind="info" title="مسیر پیشنهادی آزمون سناریوی کامل">
-          ۱) با <span className="num">seller@tarno.ir</span> وارد شوید و یک آگهی ثبت کنید. ۲) با{' '}
-          <span className="num">admin@tarno.ir</span> آن را تأیید کنید. ۳) با{' '}
-          <span className="num">buyer@tarno.ir</span> درخواست خرید بدهید. ۴) با حساب فروشنده قیمت
-          نهایی را پیشنهاد کنید. ۵) با حساب خریدار تأیید و پرداخت شبیه‌سازی‌شده را انجام دهید.
-        </Note>
+        </Field>
+
+        <Button type="submit" size="lg" disabled={busy}>
+          {busy ? (
+            'در حال بررسی…'
+          ) : (
+            <>
+              <LogIn size={17} aria-hidden />
+              ورود
+            </>
+          )}
+        </Button>
+
+        <p className="text-center text-[12.5px] text-muted">
+          حساب ندارید؟{' '}
+          <Link to="/mvp/signup" className="font-medium text-pine-700 hover:underline">
+            ثبت‌نام در تارنو
+          </Link>
+        </p>
+      </form>
+
+      <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
+        <Logo variant="mark" height={34} />
+        <p className="text-[11.5px] leading-6 text-muted">
+          تارنو داده بانکی یا هویتی واقعی دریافت نمی‌کند. مشخصات حساب‌های آزمایشی برای ارزیابی، در
+          فایل README مخزن پروژه آمده است.
+        </p>
       </div>
-    </div>
+    </AuthShell>
   );
 };

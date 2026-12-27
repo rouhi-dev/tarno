@@ -34,6 +34,7 @@ export default {
           100: token('--pine-100'),
         },
         clay: {
+          700: token('--clay-700'),
           600: token('--clay-600'),
           100: token('--clay-100'),
         },
@@ -47,8 +48,8 @@ export default {
       },
       borderRadius: { card: '14px' },
       boxShadow: {
-        plate: '0 1px 2px rgba(16,26,40,.06), 0 8px 24px -16px rgba(16,26,40,.22)',
-        pop: '0 12px 40px -12px rgba(16,26,40,.3)',
+        plate: 'var(--shadow-plate)',
+        pop: 'var(--shadow-pop)',
       },
       maxWidth: { reading: '68ch' },
     },

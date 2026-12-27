@@ -5,8 +5,10 @@
 
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
+import { Menu, Store, X } from 'lucide-react';
 import { useStore } from '../../lib/store/StoreProvider';
 import { Badge, Button, cx } from '../ui/primitives';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { Wordmark } from '../brand/Logo';
 
 const navItemClass = ({ isActive }: { isActive: boolean }) =>
@@ -50,36 +52,48 @@ export const TopNav = () => {
           <NavLink to="/report" className={navItemClass}>
             گزارش محصول
           </NavLink>
+          <ThemeToggle />
           {currentUser ? (
             <div className="flex items-center gap-2">
               <Badge tone="pine">
-                {currentUser.fullName} ·{' '}
                 {currentUser.role === 'seller' ? 'فروشنده' : currentUser.role === 'buyer' ? 'خریدار' : 'مدیر سامانه'}
               </Badge>
+              <Link to="/mvp">
+                <Button size="sm">
+                  <Store size={15} aria-hidden />
+                  محیط کاری
+                </Button>
+              </Link>
               <Button variant="quiet" size="sm" onClick={logout}>
                 خروج
               </Button>
             </div>
           ) : (
-            <Link to="/mvp/login">
-              <Button size="sm">ورود به سامانه</Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link to="/mvp/login">
+                <Button variant="secondary" size="sm">
+                  ورود
+                </Button>
+              </Link>
+              <Link to="/mvp/signup">
+                <Button size="sm">ثبت‌نام</Button>
+              </Link>
+            </div>
           )}
         </div>
 
-        <button
-          type="button"
-          className="ms-auto rounded-lg border border-line-strong p-2 lg:hidden"
-          aria-expanded={open}
-          aria-label="فهرست ناوبری"
-          onClick={() => setOpen((v) => !v)}
-        >
-          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden>
-            <g stroke="var(--ink)" strokeWidth="1.8" strokeLinecap="round">
-              <path d="M3 6h14M3 10h14M3 14h14" />
-            </g>
-          </svg>
-        </button>
+        <div className="ms-auto flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
+          <button
+            type="button"
+            className="rounded-lg border border-line-strong p-2 text-ink"
+            aria-expanded={open}
+            aria-label="فهرست ناوبری"
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X size={18} aria-hidden /> : <Menu size={18} aria-hidden />}
+          </button>
+        </div>
       </div>
 
       {open && (
@@ -96,12 +110,17 @@ export const TopNav = () => {
             </NavLink>
             {currentUser ? (
               <button type="button" onClick={logout} className="mt-1 text-start text-[13.5px] text-danger">
-                خروج از حساب {currentUser.fullName}
+                خروج از حساب کاربری
               </button>
             ) : (
-              <NavLink to="/mvp/login" className={navItemClass}>
-                ورود به سامانه
-              </NavLink>
+              <>
+                <NavLink to="/mvp/login" className={navItemClass}>
+                  ورود به سامانه
+                </NavLink>
+                <NavLink to="/mvp/signup" className={navItemClass}>
+                  ثبت‌نام در تارنو
+                </NavLink>
+              </>
             )}
           </nav>
         </div>

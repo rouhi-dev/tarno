@@ -7,30 +7,36 @@
    روی زمینه نخ خام. مقادیر مستقیماً از فایل نشان برند نمونه‌برداری شده‌اند.
    همه رنگ‌ها فقط در این بلوک تعریف می‌شوند و بقیه کد از نقش‌ها استفاده می‌کند.
    ========================================================================== */
+/* --------------------------- توکن‌های تم روشن --------------------------- */
 :root {
   color-scheme: light;
 
-  --ink: #121a24;
-  --text-body: #2c3542;
-  --text-muted: #67707d;
+  --ink: #1f2933;             /* متن اصلی و عنوان */
+  --text-body: #344054;
+  --text-muted: #667085;
 
-  --ground: #f1f1ec;          /* زمینه صفحه: نخ خام — هم‌رنگ پس‌زمینه نشان */
+  --ground: #f7f4ee;          /* زمینه صفحه: نخ خام */
   --surface: #ffffff;
-  --surface-raised: #f7f8f5;
-  --line: #dfe2da;
-  --line-strong: #c6cabf;
+  --surface-raised: #f2efe8;
+  --line: #d8d2c8;
+  --line-strong: #bdb6aa;
 
-  --pine-900: #0d3a37;      /* سبز کاج تیره — عمق برند */
-  --pine-700: #14544f;      /* رنگ اصلی برند (نمونه‌برداری از نشان) */
-  --pine-500: #2a7a72;
-  --pine-100: #dfece9;
+  --pine-900: #0b4747;        /* سبز کاج تیره — عمق برند */
+  --pine-700: #0f5b5b;        /* رنگ اصلی برند */
+  --pine-500: #157070;
+  --pine-100: #e6f0ef;
 
-  --clay-600: #a85a3c;      /* خاک‌رس گره‌های موتیف */
-  --clay-100: #f6e6dc;
+  --clay-600: #a84e32;        /* خاک‌رس گره‌های موتیف */
+  --clay-700: #8f3f27;
+  --clay-100: #f7e8e1;
 
   --ok: #1f6f4a;
-  --warn: #9a6400;
-  --danger: #b03227;
+  --warn: #8a5a00;
+  --danger: #a3291f;
+
+  --overlay: rgba(31, 41, 51, 0.45);
+  --shadow-plate: 0 1px 2px rgba(31, 41, 51, 0.06), 0 8px 24px -16px rgba(31, 41, 51, 0.22);
+  --shadow-pop: 0 12px 40px -12px rgba(31, 41, 51, 0.3);
 
   /* نقش‌های نمودار (پالت اعتبارسنجی‌شده data-viz) */
   --series-1: #2a78d6;
@@ -41,9 +47,14 @@
   --series-6: #008300;
   --series-7: #4a3aa7;
   --series-8: #e34948;
-  --grid: #e2e5dd;
+  --grid: #e4ded4;
 }
 
+/* --------------------------- توکن‌های تم تاریک ---------------------------
+   یک بلوک واحد که هم با انتخاب دستی کاربر (data-theme="dark") و هم با تنظیم
+   سیستمی (بدون انتخاب دستی) فعال می‌شود. همه نقش‌های رنگ بازتعریف می‌شوند تا
+   هیچ کامپوننتی رنگ ثابت روشن باقی نماند.
+   ---------------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
@@ -52,33 +63,38 @@
     --text-body: #d6dad2;
     --text-muted: #9aa3a0;
 
-    --ground: #11161a;
-    --surface: #181e24;
-    --surface-raised: #1f262d;
-    --line: #2c3540;
-    --line-strong: #3d4854;
+    --ground: #101616;
+    --surface: #17201f;
+    --surface-raised: #1e2827;
+    --line: #2b3736;
+    --line-strong: #3d4b49;
 
     --pine-900: #cfe7e0;
-    --pine-700: #8fc7bc;
-    --pine-500: #6fb0a4;
-    --pine-100: #16302e;
+    --pine-700: #7fc2b6;
+    --pine-500: #5ea99c;
+    --pine-100: #14302e;
 
     --clay-600: #e09a76;
-    --clay-100: #33211a;
+    --clay-700: #f0b394;
+    --clay-100: #332019;
 
     --ok: #5cc48d;
     --warn: #e0a734;
     --danger: #ef8279;
+
+    --overlay: rgba(4, 10, 10, 0.6);
+    --shadow-plate: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -16px rgba(0, 0, 0, 0.7);
+    --shadow-pop: 0 12px 40px -12px rgba(0, 0, 0, 0.75);
 
     --series-1: #3987e5;
     --series-2: #d95926;
     --series-3: #199e70;
     --series-4: #c98500;
     --series-5: #d55181;
-    --series-6: #008300;
+    --series-6: #2fa02f;
     --series-7: #9085e9;
     --series-8: #e66767;
-    --grid: #27303a;
+    --grid: #27322f;
   }
 }
 
@@ -89,33 +105,38 @@
   --text-body: #d6dad2;
   --text-muted: #9aa3a0;
 
-  --ground: #11161a;
-  --surface: #181e24;
-  --surface-raised: #1f262d;
-  --line: #2c3540;
-  --line-strong: #3d4854;
+  --ground: #101616;
+  --surface: #17201f;
+  --surface-raised: #1e2827;
+  --line: #2b3736;
+  --line-strong: #3d4b49;
 
   --pine-900: #cfe7e0;
-  --pine-700: #8fc7bc;
-  --pine-500: #6fb0a4;
-  --pine-100: #16302e;
+  --pine-700: #7fc2b6;
+  --pine-500: #5ea99c;
+  --pine-100: #14302e;
 
   --clay-600: #e09a76;
-  --clay-100: #33211a;
+  --clay-700: #f0b394;
+  --clay-100: #332019;
 
   --ok: #5cc48d;
   --warn: #e0a734;
   --danger: #ef8279;
+
+  --overlay: rgba(4, 10, 10, 0.6);
+  --shadow-plate: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -16px rgba(0, 0, 0, 0.7);
+  --shadow-pop: 0 12px 40px -12px rgba(0, 0, 0, 0.75);
 
   --series-1: #3987e5;
   --series-2: #d95926;
   --series-3: #199e70;
   --series-4: #c98500;
   --series-5: #d55181;
-  --series-6: #008300;
+  --series-6: #2fa02f;
   --series-7: #9085e9;
   --series-8: #e66767;
-  --grid: #27303a;
+  --grid: #27322f;
 }
 
 html,

@@ -12,6 +12,7 @@ import * as svc from '../src/lib/domain/services.ts';
 import { checkInvariant, ledgerOf } from '../src/lib/domain/inventory.ts';
 import { filterListings, EMPTY_FILTER, auditInventory } from '../src/lib/domain/queries.ts';
 import { priceFor } from '../src/lib/domain/pricing.ts';
+import { notificationsFor, unreadCount } from '../src/lib/domain/notifications.ts';
 import {
   COMMISSION_TIERS,
   SELLER_CASE_DEFAULTS,
@@ -1005,6 +1006,201 @@ test('T-26ز', 'نرخ سربه‌سر، نقطه برابری عایدی دو �
     Math.abs(netAtBreakEven - r.bulk.net) < 1,
     'در نرخ سربه‌سر، عایدی خالص دو مسیر باید برابر شود',
   );
+});
+
+
+/* ------------------ احراز هویت، ثبت‌نام و تأیید شماره موبایل ------------------ */
+
+test('T-31الف', 'رمز عبور به صورت متن ساده ذخیره نمی‌شود', () => {
+  const db = buildSeedDatabase();
+  const raw = JSON.stringify(db);
+  assert.ok(!raw.includes('tarno1234'), 'رمز نباید در داده پایه به صورت متن ساده باشد');
+  for (const user of db.users) {
+    assert.equal(user.passwordHash.length, 64, `خلاصه رمز ${user.username} نادرست است`);
+    assert.ok(user.passwordSalt.length >= 16, `نمک رمز ${user.username} کوتاه است`);
+  }
+});
+
+test('T-31ب', 'ورود با نام کاربری و رمز درست، نشست می‌سازد', () => {
+  const db = buildSeedDatabase();
+  const res = svc.authenticate(db, 'seller1', 'tarno1234');
+  assert.ok(res.ok);
+  if (!res.ok) return;
+  assert.equal(res.data.id, 'usr_seller_1');
+  assert.equal(res.db.session.userId, 'usr_seller_1');
+});
+
+test('T-31ج', 'پیام خطای ورود، وجود یا نبود نام کاربری را فاش نمی‌کند', () => {
+  const db = buildSeedDatabase();
+  const wrongPass = svc.authenticate(db, 'seller1', 'bad-password');
+  const noUser = svc.authenticate(db, 'ghost-user', 'bad-password');
+  assert.ok(!wrongPass.ok && !noUser.ok);
+  if (wrongPass.ok || noUser.ok) return;
+  assert.equal(wrongPass.errors._form, noUser.errors._form);
+  assert.equal(db.session.userId, null, 'ورود ناموفق نباید نشست بسازد');
+});
+
+test('T-32الف', 'درخواست کد تأیید، کد را درهم‌شده ذخیره می‌کند', () => {
+  const db = buildSeedDatabase();
+  const bad = svc.requestPhoneCode(db, '0912');
+  assert.ok(!bad.ok, 'شماره نامعتبر باید رد شود');
+
+  const res = svc.requestPhoneCode(db, '09121112233');
+  assert.ok(res.ok);
+  if (!res.ok) return;
+  assert.equal(res.data.codeHash.length, 64);
+  assert.notEqual(res.data.codeHash, res.data.demoCode);
+  assert.equal(res.data.attempts, 0);
+  assert.ok(new Date(res.data.expiresAt).getTime() > Date.now());
+});
+
+test('T-32ب', 'درخواست کد تازه پیش از پایان مهلت، رد می‌شود', () => {
+  const first = svc.requestPhoneCode(buildSeedDatabase(), '09121112233');
+  assert.ok(first.ok);
+  if (!first.ok) return;
+  const again = svc.requestPhoneCode(first.db, '09121112233');
+  assert.ok(!again.ok, 'درخواست پیاپی باید محدود شود');
+});
+
+test('T-32ج', 'کد نادرست شمارنده تلاش را بالا می‌برد و سقف تلاش اعمال می‌شود', () => {
+  let state = svc.requestPhoneCode(buildSeedDatabase(), '09121112233');
+  assert.ok(state.ok);
+  if (!state.ok) return;
+  let db = state.db;
+  const id = state.data.id;
+
+  for (let i = 0; i < svc.OTP_MAX_ATTEMPTS; i += 1) {
+    const attempt = svc.verifyPhoneCode(db, id, '000000');
+    assert.ok(!attempt.ok, 'کد نادرست نباید پذیرفته شود');
+    if (attempt.ok) return;
+    assert.ok(attempt.db, 'وضعیت تازه باید حتی در شکست برگردانده شود');
+    db = attempt.db as typeof db;
+  }
+  assert.equal(db.phoneVerifications[0].attempts, svc.OTP_MAX_ATTEMPTS);
+
+  const blocked = svc.verifyPhoneCode(db, id, state.data.demoCode);
+  assert.ok(!blocked.ok, 'پس از پایان تلاش‌ها، حتی کد درست هم نباید پذیرفته شود');
+});
+
+test('T-33الف', 'ثبت‌نام بدون تأیید شماره ممکن نیست', () => {
+  const started = svc.requestPhoneCode(buildSeedDatabase(), '09121112233');
+  assert.ok(started.ok);
+  if (!started.ok) return;
+  const res = svc.registerAccount(started.db, {
+    verificationId: started.data.id,
+    phone: '09121112233',
+    username: 'tester1',
+    password: 'tarno12345',
+    passwordRepeat: 'tarno12345',
+    role: 'buyer',
+    fullName: 'کاربر آزمون',
+    businessName: 'کسب‌وکار آزمون',
+  });
+  assert.ok(!res.ok, 'بدون تأیید شماره نباید حساب ساخته شود');
+});
+
+test('T-33ب', 'ثبت‌نام کامل، حساب و پرونده کسب‌وکار می‌سازد', () => {
+  const started = svc.requestPhoneCode(buildSeedDatabase(), '09121112233');
+  assert.ok(started.ok);
+  if (!started.ok) return;
+  const verified = svc.verifyPhoneCode(started.db, started.data.id, started.data.demoCode);
+  assert.ok(verified.ok);
+  if (!verified.ok) return;
+
+  const input = {
+    verificationId: started.data.id,
+    phone: '09121112233',
+    username: 'Tester1',
+    password: 'tarno12345',
+    passwordRepeat: 'tarno12345',
+    role: 'seller' as const,
+    fullName: 'کاربر آزمون',
+    businessName: 'کسب‌وکار آزمون',
+  };
+  const res = svc.registerAccount(verified.db, input);
+  assert.ok(res.ok);
+  if (!res.ok) return;
+  assert.equal(res.data.username, 'tester1', 'نام کاربری باید به حروف کوچک ذخیره شود');
+  assert.equal(res.data.role, 'seller');
+  assert.ok(res.db.businessProfiles.some((b) => b.ownerUserId === res.data.id));
+  assert.ok(
+    res.db.users.find((u) => u.id === res.data.id)!.passwordHash.length === 64,
+    'رمز باید درهم‌شده ذخیره شود',
+  );
+  assert.ok(svc.authenticate(res.db, 'tester1', 'tarno12345').ok, 'ورود با حساب تازه کار نکرد');
+
+  // رکورد تأیید مصرف شده و دوباره قابل استفاده نیست
+  const again = svc.registerAccount(res.db, { ...input, username: 'tester2' });
+  assert.ok(!again.ok, 'رکورد تأیید مصرف‌شده نباید دوباره حساب بسازد');
+});
+
+test('T-33ج', 'نقش مدیر سامانه از مسیر ثبت‌نام عمومی قابل گرفتن نیست', () => {
+  const started = svc.requestPhoneCode(buildSeedDatabase(), '09121112233');
+  assert.ok(started.ok);
+  if (!started.ok) return;
+  const verified = svc.verifyPhoneCode(started.db, started.data.id, started.data.demoCode);
+  assert.ok(verified.ok);
+  if (!verified.ok) return;
+  const res = svc.registerAccount(verified.db, {
+    verificationId: started.data.id,
+    phone: '09121112233',
+    username: 'tester3',
+    password: 'tarno12345',
+    passwordRepeat: 'tarno12345',
+    // ورودی دست‌کاری‌شده: نقش بیرون از دو گزینه مجاز
+    role: 'admin' as unknown as 'buyer',
+    fullName: 'کاربر آزمون',
+    businessName: 'کسب‌وکار آزمون',
+  });
+  // یا رد می‌شود یا با نقش خریدار ساخته می‌شود؛ در هیچ حالتی نقش مدیر نمی‌گیرد.
+  if (res.ok) assert.notEqual(res.data.role, 'admin');
+});
+
+test('T-34', 'تغییر رمز عبور با رمز فعلی درست انجام و با نادرست رد می‌شود', () => {
+  const db = buildSeedDatabase();
+  const wrong = svc.changePassword(db, 'usr_buyer_1', {
+    current: 'bad',
+    next: 'tarno98765',
+    repeat: 'tarno98765',
+  });
+  assert.ok(!wrong.ok);
+
+  const weak = svc.changePassword(db, 'usr_buyer_1', {
+    current: 'tarno1234',
+    next: 'short',
+    repeat: 'short',
+  });
+  assert.ok(!weak.ok, 'رمز ضعیف باید رد شود');
+
+  const res = svc.changePassword(db, 'usr_buyer_1', {
+    current: 'tarno1234',
+    next: 'tarno98765',
+    repeat: 'tarno98765',
+  });
+  assert.ok(res.ok);
+  if (!res.ok) return;
+  assert.ok(svc.authenticate(res.db, 'buyer1', 'tarno98765').ok, 'ورود با رمز تازه کار نکرد');
+  assert.ok(!svc.authenticate(res.db, 'buyer1', 'tarno1234').ok, 'رمز قدیمی نباید کار کند');
+});
+
+test('T-35', 'اعلان‌ها بر اساس نقش و وضعیت واقعی داده ساخته می‌شوند', () => {
+  const db = buildSeedDatabase();
+  const seller = notificationsFor(db, 'usr_seller_1');
+  assert.ok(seller.length >= 2, 'فروشنده باید اعلان درخواست‌های باز را ببیند');
+  assert.ok(seller.every((n) => !n.read), 'اعلان‌های تازه نباید خوانده‌شده باشند');
+
+  const admin = notificationsFor(db, 'usr_admin');
+  assert.ok(
+    admin.some((n) => n.title.includes('داوری')),
+    'مدیر باید اعلان صف داوری را ببیند',
+  );
+
+  const marked = svc.markNotificationsRead(db, 'usr_seller_1', [seller[0].key]);
+  assert.ok(marked.ok);
+  if (!marked.ok) return;
+  const after = notificationsFor(marked.db, 'usr_seller_1');
+  assert.ok(after.find((n) => n.key === seller[0].key)?.read, 'وضعیت خوانده‌شدن اعمال نشد');
+  assert.equal(unreadCount(marked.db, 'usr_seller_1'), seller.length - 1);
 });
 
 /* --------------------------------- گزارش --------------------------------- */

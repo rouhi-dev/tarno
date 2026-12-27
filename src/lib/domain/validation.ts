@@ -219,11 +219,73 @@ export const validatePurchaseRequest = (
 
 /* ------------------------------ ورود به سامانه ----------------------------- */
 
-export const validateLogin = (email: string, password: string): ValidationResult => {
+/* ------------------------------ احراز هویت ------------------------------ */
+
+/** نام کاربری: حروف لاتین کوچک، رقم، نقطه، خط تیره و زیرخط؛ ۳ تا ۲۴ نویسه. */
+export const USERNAME_PATTERN = /^[a-z0-9._-]{3,24}$/;
+
+/** شماره موبایل ایران: ۱۱ رقم با پیش‌شماره ۰۹ */
+export const MOBILE_PATTERN = /^09\d{9}$/;
+
+export const validateLogin = (username: string, password: string): ValidationResult => {
   const e: FieldErrors = {};
-  if (!email.trim()) e.email = 'ایمیل را وارد کنید.';
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) e.email = 'قالب ایمیل معتبر نیست.';
-  if (!password) e.password = 'گذرواژه را وارد کنید.';
+  if (!username.trim()) e.username = 'نام کاربری را وارد کنید.';
+  if (!password) e.password = 'رمز عبور را وارد کنید.';
+  return fail(e);
+};
+
+export const validateMobile = (phone: string): ValidationResult => {
+  const e: FieldErrors = {};
+  const value = phone.trim();
+  if (!value) e.phone = 'شماره موبایل را وارد کنید.';
+  else if (!MOBILE_PATTERN.test(value))
+    e.phone = 'شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود (مثال: ۰۹۱۲۳۴۵۶۷۸۹).';
+  return fail(e);
+};
+
+export interface SignupInput {
+  phone: string;
+  username: string;
+  password: string;
+  passwordRepeat: string;
+  role: 'seller' | 'buyer' | '';
+  fullName: string;
+  businessName: string;
+}
+
+/** سنجش قدرت رمز — خروجی برای نمایش نوار قدرت در فرم ثبت‌نام. */
+export const passwordStrength = (password: string): { score: 0 | 1 | 2 | 3; label: string } => {
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (/[a-zA-Z]/.test(password) && /\d/.test(password)) score += 1;
+  if (password.length >= 12 || /[^a-zA-Z0-9]/.test(password)) score += 1;
+  const label = ['خیلی ضعیف', 'ضعیف', 'متوسط', 'خوب'][score];
+  return { score: score as 0 | 1 | 2 | 3, label };
+};
+
+export const validateSignup = (
+  input: SignupInput,
+  takenUsernames: string[],
+): ValidationResult => {
+  const e: FieldErrors = {};
+  const username = input.username.trim().toLowerCase();
+
+  if (!username) e.username = 'نام کاربری را وارد کنید.';
+  else if (!USERNAME_PATTERN.test(username))
+    e.username = 'نام کاربری باید ۳ تا ۲۴ نویسه و شامل حروف لاتین کوچک، رقم، نقطه، خط تیره یا زیرخط باشد.';
+  else if (takenUsernames.includes(username)) e.username = 'این نام کاربری قبلاً گرفته شده است.';
+
+  if (!input.password) e.password = 'رمز عبور را وارد کنید.';
+  else if (input.password.length < 8) e.password = 'رمز عبور باید دست‌کم ۸ نویسه باشد.';
+  else if (!/[a-zA-Z]/.test(input.password) || !/\d/.test(input.password))
+    e.password = 'رمز عبور باید هم حرف و هم رقم داشته باشد.';
+
+  if (input.password !== input.passwordRepeat) e.passwordRepeat = 'تکرار رمز عبور یکسان نیست.';
+
+  if (!input.role) e.role = 'نقش خود را انتخاب کنید.';
+  if (input.fullName.trim().length < 3) e.fullName = 'نام و نام خانوادگی را وارد کنید.';
+  if (input.businessName.trim().length < 3) e.businessName = 'نام کسب‌وکار را وارد کنید.';
+
   return fail(e);
 };
 

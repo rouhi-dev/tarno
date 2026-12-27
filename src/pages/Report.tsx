@@ -213,7 +213,7 @@ const RESULT_BADGE: Record<TestCase['result'], { tone: 'ok' | 'danger' | 'neutra
   'not-run': { tone: 'neutral', label: 'اجرا نشده' },
 };
 
-export const Report = () => {
+export const Report = ({ embedded = false }: { embedded?: boolean } = {}) => {
   const [openScenario, setOpenScenario] = useState<string>('SC-01');
   const [tab, setTab] = useState<'scenarios' | 'data' | 'tests' | 'checklist'>('scenarios');
 
@@ -224,8 +224,10 @@ export const Report = () => {
     { key: 'checklist', label: 'چک‌لیست انطباق چهار فاز' },
   ] as const;
 
+  const Shell = embedded ? 'div' : 'main';
+
   return (
-    <main className="mx-auto max-w-[1180px] px-4 py-10">
+    <Shell className={embedded ? 'flex flex-col' : 'mx-auto max-w-[1180px] px-4 py-10'}>
       <Reveal>
         <span className="label-eyebrow">گزارش محصول</span>
         <h1 className="mt-2 font-display text-[34px] font-bold leading-tight text-ink">
@@ -573,6 +575,6 @@ export const Report = () => {
           <Button>اجرای سناریوها در محصول</Button>
         </Link>
       </div>
-    </main>
+    </Shell>
   );
 };

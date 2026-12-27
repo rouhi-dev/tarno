@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import { App } from './App';
 import { StoreProvider } from './lib/store/StoreProvider';
+import { ThemeProvider } from './lib/ui/theme';
 import './styles/index.css';
 
 /**
@@ -11,10 +12,12 @@ import './styles/index.css';
  */
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <HashRouter>
-      <StoreProvider>
-        <App />
-      </StoreProvider>
-    </HashRouter>
+    <ThemeProvider>
+      <HashRouter>
+        <StoreProvider>
+          <App />
+        </StoreProvider>
+      </HashRouter>
+    </ThemeProvider>
   </StrictMode>,
 );

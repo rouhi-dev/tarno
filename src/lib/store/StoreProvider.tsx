@@ -18,7 +18,6 @@ import {
 } from 'react';
 import type { DatabaseShape, ID, User } from '../domain/types';
 import type { FieldErrors } from '../domain/validation';
-import { validateLogin } from '../domain/validation';
 import * as svc from '../domain/services';
 import { loadDatabase, resetDatabase, saveDatabase } from './repository';
 
@@ -35,7 +34,7 @@ interface StoreValue {
   toasts: Toast[];
   notify: (t: Omit<Toast, 'id'>) => void;
   dismissToast: (id: string) => void;
-  login: (email: string, password: string) => { ok: boolean; errors: FieldErrors };
+  login: (username: string, password: string) => { ok: boolean; errors: FieldErrors };
   loginAs: (userId: ID) => void;
   logout: () => void;
   /** اجرای یک سرویس دامنه و پایدارسازی نتیجه */
@@ -79,15 +78,15 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     setToasts((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
+  /**
+   * ورود: اعتبارسنجی و مقایسه رمز در لایه دامنه انجام می‌شود (services.authenticate)
+   * و این لایه فقط نتیجه را پایدار می‌کند.
+   */
   const login = useCallback(
-    (email: string, password: string) => {
-      const v = validateLogin(email, password);
-      if (!v.ok) return { ok: false, errors: v.errors };
-      const user = latest.current.users.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password,
-      );
-      if (!user) return { ok: false, errors: { _form: 'ایمیل یا گذرواژه نادرست است.' } };
-      commit({ ...latest.current, session: { userId: user.id } });
+    (username: string, password: string) => {
+      const result = svc.authenticate(latest.current, username, password);
+      if (!result.ok) return { ok: false, errors: result.errors };
+      commit(result.db);
       return { ok: true, errors: {} };
     },
     [commit],
@@ -106,7 +105,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const run = useCallback(
     <T,>(fn: (current: DatabaseShape) => svc.ServiceResult<T>) => {
       const result = fn(latest.current);
+      // سرویس شکست‌خورده هم ممکن است وضعیت تازه‌ای برگرداند (مانند شمارنده
+      // تلاش‌های ناموفق کد تأیید)؛ در آن صورت همان وضعیت پایدار می‌شود.
       if (result.ok) commit(result.db);
+      else if (result.db) commit(result.db);
       return result;
     },
     [commit],
