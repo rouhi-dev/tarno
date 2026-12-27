@@ -17,7 +17,8 @@
     "test:ui": "esbuild tests/ui.integration.tsx --bundle --platform=node --format=esm --jsx=automatic --outfile=.test-build/ui.integration.mjs --log-level=warning --loader:.webp=file --external:react --external:react-dom --external:react-dom/client --external:react-dom/test-utils --external:react-router-dom --external:framer-motion --external:jsdom && node .test-build/ui.integration.mjs",
     "docs:pdf": "node scripts/make-docs-pdf.mjs",
     "check:contrast": "python3 scripts/check-contrast.py",
-    "docs:generate": "esbuild scripts/generate-docs.ts --bundle --platform=node --format=esm --outfile=.test-build/generate-docs.mjs --log-level=warning && node .test-build/generate-docs.mjs"
+    "docs:generate": "esbuild scripts/generate-docs.ts --bundle --platform=node --format=esm --outfile=.test-build/generate-docs.mjs --log-level=warning && node .test-build/generate-docs.mjs",
+    "check:links": "python3 scripts/check-links.py"
   },
   "dependencies": {
     "framer-motion": "^11.11.17",
