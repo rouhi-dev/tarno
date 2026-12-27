@@ -117,7 +117,7 @@ export const WasteSection = ({ index }: { index: number }) => {
                     onClick={() => setMode(k)}
                     className={cx(
                       'rounded-md px-3 py-1 text-[12.5px] transition-colors',
-                      mode === k ? 'bg-pine-700 text-white' : 'text-body hover:bg-surface',
+                      mode === k ? 'bg-pine-700 text-on-brand' : 'text-body hover:bg-surface',
                     )}
                   >
                     {l}

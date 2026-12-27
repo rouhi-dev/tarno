@@ -16,7 +16,7 @@ export const MvpLayout = () => {
   const onMarketplace = location.pathname === '/mvp';
 
   return (
-    <div className="flex min-h-screen flex-col bg-ground lg:flex-row-reverse">
+    <div className="flex min-h-screen flex-col bg-ground lg:flex-row">
       <Sidebar />
       <main className="min-w-0 flex-1">
         <div className="mx-auto max-w-[1180px] px-4 py-6 lg:py-8">

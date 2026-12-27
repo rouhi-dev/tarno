@@ -152,7 +152,7 @@ export const ListingDetail = () => {
                     >
                       <img src={img.src} alt={img.caption} className="h-full w-full object-cover" />
                       {img.isDefectEvidence && (
-                        <span className="absolute inset-x-0 bottom-0 bg-clay-600 text-center text-[8.5px] text-white">
+                        <span className="absolute inset-x-0 bottom-0 bg-clay-600 text-center text-[8.5px] text-on-brand">
                           مستند ایراد
                         </span>
                       )}

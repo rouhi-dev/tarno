@@ -15,7 +15,8 @@
     "test": "npm run test:domain && npm run test:render && npm run test:ui",
     "build:artifact": "npm run build && node scripts/make-artifact.mjs",
     "test:ui": "esbuild tests/ui.integration.tsx --bundle --platform=node --format=esm --jsx=automatic --outfile=.test-build/ui.integration.mjs --log-level=warning --loader:.webp=file --external:react --external:react-dom --external:react-dom/client --external:react-dom/test-utils --external:react-router-dom --external:framer-motion --external:jsdom && node .test-build/ui.integration.mjs",
-    "docs:pdf": "node scripts/make-docs-pdf.mjs"
+    "docs:pdf": "node scripts/make-docs-pdf.mjs",
+    "check:contrast": "python3 scripts/check-contrast.py"
   },
   "dependencies": {
     "framer-motion": "^11.11.17",

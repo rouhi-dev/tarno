@@ -38,6 +38,7 @@ export default {
           600: token('--clay-600'),
           100: token('--clay-100'),
         },
+        'on-brand': token('--on-brand'),
         ok: token('--ok'),
         warn: token('--warn'),
         danger: token('--danger'),

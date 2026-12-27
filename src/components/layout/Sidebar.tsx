@@ -177,7 +177,7 @@ export const Sidebar = () => {
           >
             <Bell size={16} aria-hidden />
             {unread > 0 && (
-              <span className="num absolute -top-1.5 -start-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-clay-600 px-1 text-[10px] font-bold text-white">
+              <span className="num absolute -top-1.5 -start-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-clay-600 px-1 text-[10px] font-bold text-on-brand">
                 {faNum(unread)}
               </span>
             )}
@@ -245,7 +245,7 @@ export const Sidebar = () => {
           <Link
             to="/mvp/login"
             className={cx(
-              'flex items-center gap-2 rounded-lg bg-pine-700 px-3 py-2 text-[12.5px] font-medium text-white transition-colors hover:bg-pine-900',
+              'flex items-center gap-2 rounded-lg bg-pine-700 px-3 py-2 text-[12.5px] font-medium text-on-brand transition-colors hover:bg-pine-900',
               collapsed && 'justify-center px-2',
             )}
             title="ورود به سامانه"
@@ -309,7 +309,7 @@ export const Sidebar = () => {
       {/* نوار کناری دسکتاپ */}
       <aside
         className={cx(
-          'no-print sticky top-0 hidden h-screen shrink-0 border-s border-line lg:block',
+          'no-print sticky top-0 hidden h-screen shrink-0 border-e border-line lg:block',
           collapsed ? 'w-[76px]' : 'w-[248px]',
         )}
       >

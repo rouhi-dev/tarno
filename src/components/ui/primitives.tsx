@@ -21,7 +21,7 @@ const BTN_BASE =
   'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-colors disabled:opacity-45 disabled:cursor-not-allowed select-none';
 
 const BTN_VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-pine-700 text-white hover:bg-pine-900 border border-transparent',
+  primary: 'bg-pine-700 text-on-brand hover:bg-pine-900 border border-transparent',
   secondary: 'bg-surface text-ink border border-line-strong hover:bg-raised',
   ghost: 'bg-transparent text-pine-700 border border-transparent hover:bg-pine-100',
   danger: 'bg-transparent text-danger border border-line-strong hover:bg-clay-100',

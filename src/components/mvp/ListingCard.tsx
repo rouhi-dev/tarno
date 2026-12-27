@@ -99,7 +99,7 @@ export const ListingCard = ({
         <div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1.5">
           <StatusBadge status={listing.status} />
           {discount > 0 && (
-            <span className="num inline-flex items-center gap-1 rounded-md bg-clay-600 px-2 py-0.5 text-[11px] font-bold text-white">
+            <span className="num inline-flex items-center gap-1 rounded-md bg-clay-600 px-2 py-0.5 text-[11px] font-bold text-on-brand">
               <Percent size={11} aria-hidden />
               تا {faNum(discount)}٪ تخفیف حجمی
             </span>

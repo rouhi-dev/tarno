@@ -93,7 +93,7 @@ export const JourneySection = ({ index }: { index: number }) => {
                 <span
                   className={cx(
                     'num flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[12px] font-bold',
-                    isActive ? 'bg-pine-900 text-white' : 'bg-raised text-muted',
+                    isActive ? 'bg-pine-900 text-on-brand' : 'bg-raised text-muted',
                   )}
                 >
                   {faNum(s.index)}

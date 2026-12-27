@@ -13,7 +13,7 @@
 
   --ink: #1f2933;             /* متن اصلی و عنوان */
   --text-body: #344054;
-  --text-muted: #667085;
+  --text-muted: #5d6675;
 
   --ground: #f7f4ee;          /* زمینه صفحه: نخ خام */
   --surface: #ffffff;
@@ -25,6 +25,9 @@
   --pine-700: #0f5b5b;        /* رنگ اصلی برند */
   --pine-500: #157070;
   --pine-100: #e6f0ef;
+
+  /* رنگ متن روی سطح‌های برند؛ در تم تاریک که سطح روشن می‌شود، تیره می‌گردد. */
+  --on-brand: #ffffff;
 
   --clay-600: #a84e32;        /* خاک‌رس گره‌های موتیف */
   --clay-700: #8f3f27;
@@ -66,13 +69,15 @@
     --ground: #101616;
     --surface: #17201f;
     --surface-raised: #1e2827;
-    --line: #2b3736;
+    --line: #33403f;
     --line-strong: #3d4b49;
 
     --pine-900: #cfe7e0;
     --pine-700: #7fc2b6;
     --pine-500: #5ea99c;
     --pine-100: #14302e;
+
+    --on-brand: #0b1716;
 
     --clay-600: #e09a76;
     --clay-700: #f0b394;
@@ -108,13 +113,15 @@
   --ground: #101616;
   --surface: #17201f;
   --surface-raised: #1e2827;
-  --line: #2b3736;
+  --line: #33403f;
   --line-strong: #3d4b49;
 
   --pine-900: #cfe7e0;
   --pine-700: #7fc2b6;
   --pine-500: #5ea99c;
   --pine-100: #14302e;
+
+  --on-brand: #0b1716;
 
   --clay-600: #e09a76;
   --clay-700: #f0b394;

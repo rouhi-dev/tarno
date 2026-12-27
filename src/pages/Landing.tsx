@@ -196,7 +196,7 @@ export const Landing = () => {
               <Reveal key={d.id} delay={i * 0.08} className="h-full">
                 <article className="flex h-full flex-col gap-3 rounded-card border border-line bg-raised p-5">
                   <div className="flex items-center gap-3">
-                    <span className="num flex h-7 w-7 items-center justify-center rounded-md bg-pine-900 text-[13px] font-bold text-white">
+                    <span className="num flex h-7 w-7 items-center justify-center rounded-md bg-pine-900 text-[13px] font-bold text-on-brand">
                       {faNum(d.index)}
                     </span>
                     <h3 className="text-[16px] font-bold text-ink">{d.title}</h3>
@@ -327,24 +327,28 @@ export const Landing = () => {
           <Reveal>
             <div className="flex flex-col items-start gap-5 rounded-card border border-pine-700/25 bg-pine-900 p-8 md:flex-row md:items-center md:justify-between">
               <div className="flex flex-col gap-2">
-                <h2 className="font-display text-[26px] font-bold text-white sm:text-[30px]">
-                  سناریوی کامل معامله را خودتان اجرا کنید
+                <h2 className="font-display text-[26px] font-bold text-on-brand sm:text-[30px]">
+                  چرخه کامل معامله را خودتان اجرا کنید
                 </h2>
-                <p className="max-w-[62ch] text-[13px] leading-7 text-white/80">
-                  با حساب‌های دمو وارد شوید: فروشنده آگهی ثبت می‌کند، خریدار درخواست می‌دهد،
+                <p className="max-w-[62ch] text-[13px] leading-7 text-on-brand/80">
+                  وارد سامانه شوید: فروشنده آگهی ثبت می‌کند، خریدار درخواست می‌دهد،
                   فروشنده قیمت نهایی را پیشنهاد می‌کند و پس از تأیید، موجودی رزرو و با پرداخت
                   شبیه‌سازی‌شده قطعی می‌شود؛ سپس ارسال ثبت، تحویل تأیید و پیش‌فاکتور صادر
                   می‌گردد — همه با اعتبارسنجی واقعی و داده پایدار.
                 </p>
               </div>
               <div className="flex shrink-0 flex-col gap-2">
-                <Link to="/mvp/login">
+                <Link to="/mvp">
                   <Button size="lg" variant="secondary" className="w-full">
-                    ورود با حساب دمو
+                    ورود به بازار پارچه
                   </Button>
                 </Link>
                 <Link to="/report">
-                  <Button size="lg" variant="ghost" className="w-full text-white hover:bg-white/10">
+                  <Button
+                    size="lg"
+                    variant="ghost"
+                    className="w-full text-on-brand hover:bg-[color-mix(in_srgb,var(--on-brand)_12%,transparent)]"
+                  >
                     شناسنامه سناریوها و گزارش آزمون
                   </Button>
                 </Link>

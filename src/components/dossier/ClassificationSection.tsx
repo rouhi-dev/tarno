@@ -130,7 +130,7 @@ export const ClassificationSection = ({ index }: { index: number }) => {
       <Reveal>
         <div className="mb-6 flex h-4 gap-[2px] overflow-hidden rounded-[3px]">
           <div
-            className="flex items-center justify-center bg-pine-700 text-[10px] text-white"
+            className="flex items-center justify-center bg-pine-700 text-[10px] text-on-brand"
             style={{ width: `${(counts.online / PROCESS_BOUNDARY.length) * 100}%` }}
           >
             {ZONE_LABEL.online}
@@ -142,7 +142,7 @@ export const ClassificationSection = ({ index }: { index: number }) => {
             {ZONE_LABEL.hybrid}
           </div>
           <div
-            className="flex items-center justify-center bg-clay-600 text-[10px] text-white"
+            className="flex items-center justify-center bg-clay-600 text-[10px] text-on-brand"
             style={{ width: `${(counts.offline / PROCESS_BOUNDARY.length) * 100}%` }}
           >
             {ZONE_LABEL.offline}

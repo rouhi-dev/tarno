@@ -51,7 +51,7 @@ export const MatureIdeaSection = ({ index }: { index: number }) => {
                   <span
                     className={cx(
                       'num mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[14px] font-bold',
-                      open ? 'bg-pine-900 text-white' : 'bg-raised text-pine-700',
+                      open ? 'bg-pine-900 text-on-brand' : 'bg-raised text-pine-700',
                     )}
                   >
                     {faNum(a.index)}

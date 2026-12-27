@@ -272,7 +272,7 @@ export const Report = ({ embedded = false }: { embedded?: boolean } = {}) => {
             onClick={() => setTab(t.key)}
             className={cx(
               'rounded-lg px-3.5 py-1.5 text-[12.5px] font-medium transition-colors',
-              tab === t.key ? 'bg-pine-900 text-white' : 'border border-line bg-surface text-body hover:bg-raised',
+              tab === t.key ? 'bg-pine-900 text-on-brand' : 'border border-line bg-surface text-body hover:bg-raised',
             )}
           >
             {t.label}
@@ -296,7 +296,7 @@ export const Report = ({ embedded = false }: { embedded?: boolean } = {}) => {
                   aria-expanded={open}
                   className="flex w-full flex-wrap items-center gap-3 px-4 py-3.5 text-start"
                 >
-                  <span className="num rounded bg-pine-900 px-2 py-0.5 text-[11.5px] font-bold text-white">
+                  <span className="num rounded bg-pine-900 px-2 py-0.5 text-[11.5px] font-bold text-on-brand">
                     {s.id}
                   </span>
                   <span className="text-[14.5px] font-semibold text-ink">{s.title}</span>

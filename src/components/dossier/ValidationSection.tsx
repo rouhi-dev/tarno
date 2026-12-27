@@ -164,7 +164,7 @@ export const ValidationSection = ({ index }: { index: number }) => {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-[240px] flex-1 flex-col gap-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="num rounded bg-pine-900 px-1.5 py-0.5 text-[11px] font-bold text-white">
+                        <span className="num rounded bg-pine-900 px-1.5 py-0.5 text-[11px] font-bold text-on-brand">
                           {o.hypothesis.id}
                         </span>
                         <Badge tone="outline">{KIND_LABEL[o.hypothesis.kind]}</Badge>

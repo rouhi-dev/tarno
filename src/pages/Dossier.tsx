@@ -238,7 +238,7 @@ export const Dossier = () => {
                   <span
                     className={cx(
                       'num flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10.5px] font-bold',
-                      isActive ? 'bg-pine-900 text-white' : 'bg-raised text-muted',
+                      isActive ? 'bg-pine-900 text-on-brand' : 'bg-raised text-muted',
                     )}
                   >
                     {faNum(i + 1)}
